@@ -16,21 +16,24 @@ import { ClusterDiagnosticsModal } from './ClusterDiagnosticsModal'
 import { NodeConfigModal } from './NodeConfigModal'
 import { LinkProfileModal } from './LinkProfileModal'
 import { TabFrame } from './clusterFrame'
+import { ClusterMembersPanel } from './ClusterMembersPanel'
 
-type ClusterTab = 'status' | 'role' | 'link'
+type ClusterTab = 'status' | 'members' | 'role' | 'link'
 
 const TABS: readonly {
     value: ClusterTab
     label: string
-    feature: 'cluster' | 'limits'
+    feature: 'cluster' | 'members' | 'limits'
 }[] = [
     { value: 'status', label: 'Status', feature: 'cluster' },
+    { value: 'members', label: 'Members', feature: 'members' },
     { value: 'role', label: 'Role', feature: 'limits' },
     { value: 'link', label: 'Link', feature: 'limits' },
 ]
 
 const PANELS = {
     status: ClusterDiagnosticsModal,
+    members: ClusterMembersPanel,
     role: NodeConfigModal,
     link: LinkProfileModal,
 } satisfies Record<ClusterTab, unknown>

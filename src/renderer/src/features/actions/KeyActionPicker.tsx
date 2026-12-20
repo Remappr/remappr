@@ -16,6 +16,7 @@ import { SlotBar, type SlotDescriptor } from './SlotBar'
 import {
     behaviorRefFor,
     defaultForSlot,
+    isDestructivePick,
     isSlotValid,
     paramsForSlots,
     resolveSelection,
@@ -25,6 +26,7 @@ import {
     visibleSlots,
 } from './keyActionPickerUtils'
 import { isMacroOrCombo } from '@/lib/keymap/behaviorClassify'
+import { useConfirm } from '@/components/ConfirmDialog'
 
 export interface KeyActionDraft {
     kind: string
@@ -48,6 +50,10 @@ export interface KeyActionPickerProps {
      *  hold/tap chips — e.g. an encoder's direction chips, so they sit inline
      *  like mod-tap's slots instead of stacked above the dropdown. */
     headerExtra?: ReactNode
+    /** Whether binding @p draft wipes the device when pressed, so the pick
+     *  is confirmed first. Default: its action type is marked destructive;
+     *  the device picker passes its own test (its kinds are grouped). */
+    isDestructive?: (draft: KeyActionDraft) => boolean
 }
 
 // pattern-check: skip mechanical move of pure slot helpers to sibling utils
@@ -59,7 +65,9 @@ export const KeyActionPicker = ({
     codec,
     catalog,
     headerExtra,
+    isDestructive,
 }: KeyActionPickerProps): JSX.Element => {
+    const { confirm, dialog } = useConfirm()
     // Reverse-map the committed action to a (possibly composite) selection: a key
     // bound to &mkp / &mmv / &msc re-selects the unified Mouse type + its command.
     const resolved = useMemo(
@@ -140,9 +148,39 @@ export const KeyActionPicker = ({
             ) {
                 return
             }
-            onChange(emitted)
+            const destructive = isDestructivePick(
+                emitted,
+                actionTypes,
+                isDestructive,
+            )
+            if (!destructive) {
+                onChange(emitted)
+                return
+            }
+            void confirm({
+                title: 'Bind Factory Reset?',
+                description:
+                    'Pressing it wipes the config, bonds and cluster settings, then reboots the device. There is no undo.',
+                confirmLabel: 'Bind',
+                destructive: true,
+            }).then((ok) => {
+                if (ok) {
+                    onChange(emitted)
+                    return
+                }
+                setKind(resolved.kind) /* back to the binding the key has */
+                setParams([...resolved.params])
+            })
         },
-        [action, actionTypes, layerIds, onChange],
+        [
+            action,
+            actionTypes,
+            layerIds,
+            onChange,
+            isDestructive,
+            confirm,
+            resolved,
+        ],
     )
 
     // `providedParams` is set when the pick came from a behaviorRef tile
@@ -255,6 +293,7 @@ export const KeyActionPicker = ({
 
     return (
         <div className="flex flex-col w-full gap-3">
+            {dialog}
             <div className="flex flex-row flex-wrap gap-3 items-center">
                 <ActionTypeSelector
                     actionTypes={actionTypes}
