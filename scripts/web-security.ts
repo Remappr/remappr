@@ -24,12 +24,22 @@ function backendOrigins(supabaseUrl: string | undefined): {
     }
 }
 
+// Cloudflare Web Analytics (cookieless): beacon script + its report endpoint.
+const CF_BEACON_SRC = 'https://static.cloudflareinsights.com/beacon.min.js'
+
 /** The policy for a build talking to this backend (null = no backend). */
-export function webCsp(supabaseUrl: string | undefined): string {
+export function webCsp(
+    supabaseUrl: string | undefined,
+    analytics = false,
+): string {
     const backend = backendOrigins(supabaseUrl)
     const directives: Record<string, string[]> = {
         'default-src': ["'self'"],
-        'script-src': ["'self'", "'wasm-unsafe-eval'"],
+        'script-src': [
+            "'self'",
+            "'wasm-unsafe-eval'",
+            ...(analytics ? ['https://static.cloudflareinsights.com'] : []),
+        ],
         // Radix / Tailwind inject inline styles at runtime.
         'style-src': ["'self'", "'unsafe-inline'"],
         'img-src': [
@@ -48,6 +58,7 @@ export function webCsp(supabaseUrl: string | undefined): string {
             'https://*.githubusercontent.com',
             ...backend.https,
             ...backend.wss,
+            ...(analytics ? ['https://cloudflareinsights.com'] : []),
         ],
         'worker-src': ["'self'", 'blob:'],
         'manifest-src': ["'self'"],
@@ -73,8 +84,17 @@ export function pagesHeaders(csp: string): string {
     ].join('\n')
 }
 
-export function webSecurityPlugin(supabaseUrl: string | undefined): Plugin {
-    const csp = webCsp(supabaseUrl)
+/**
+ * `cfAnalyticsToken` (the CF_ANALYTICS_TOKEN build env) adds the Cloudflare
+ * Web Analytics beacon; only the remappr.com / dev.remappr.com deploys set it,
+ * so local, PR-preview and mock builds don't report. Electron builds never
+ * use this config.
+ */
+export function webSecurityPlugin(
+    supabaseUrl: string | undefined,
+    cfAnalyticsToken?: string,
+): Plugin {
+    const csp = webCsp(supabaseUrl, !!cfAnalyticsToken)
     return {
         name: 'remappr-web-security',
         apply: 'build',
@@ -87,6 +107,21 @@ export function webSecurityPlugin(supabaseUrl: string | undefined): Plugin {
                 },
                 injectTo: 'head-prepend',
             },
+            ...(cfAnalyticsToken
+                ? [
+                      {
+                          tag: 'script',
+                          attrs: {
+                              type: 'module',
+                              src: CF_BEACON_SRC,
+                              'data-cf-beacon': JSON.stringify({
+                                  token: cfAnalyticsToken,
+                              }),
+                          },
+                          injectTo: 'body' as const,
+                      },
+                  ]
+                : []),
         ],
         generateBundle() {
             this.emitFile({

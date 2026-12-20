@@ -21,7 +21,10 @@ export default defineConfig(({ mode }) => {
             react(),
             tailwindcss(),
             // Production web builds carry a CSP (meta + Cloudflare _headers).
-            webSecurityPlugin(process.env.VITE_SUPABASE_URL),
+            webSecurityPlugin(
+                process.env.VITE_SUPABASE_URL,
+                process.env.CF_ANALYTICS_TOKEN,
+            ),
             // Production web builds: the offline app-shell service worker.
             pwaPlugin(),
         ],
