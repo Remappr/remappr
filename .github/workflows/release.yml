@@ -78,10 +78,52 @@ jobs:
                   echo "Enabling auto-merge on release PR #$PR_NUM"
                   gh pr merge "$PR_NUM" --squash --auto --repo "$GITHUB_REPOSITORY"
 
+    # Releases each sibling (scripts/release/notes.ts SIBLINGS) before the app:
+    # a PR `dev` → `main` in that repo, merged with a merge commit, so the
+    # notes job locks the siblings' new `main` heads and the installers build
+    # them. RELEASE_PAT must be able to push and merge PRs in every sibling.
+    # A failure (a conflict) stops notes and publish: fix it, then re-run the
+    # failed jobs of this run.
+    promote-siblings:
+        needs: release
+        if: needs.release.outputs.release_created == 'true'
+        runs-on: ubuntu-latest
+        environment: github-pages
+        steps:
+            - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+            - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+              with:
+                  node-version-file: '.nvmrc'
+            - name: Merge each sibling's dev into main
+              env:
+                  GH_TOKEN: ${{ secrets.RELEASE_PAT }}
+                  TAG: ${{ needs.release.outputs.tag_name }}
+              run: |
+                  set -euo pipefail
+                  repos=$(node --input-type=module -e "import { SIBLINGS } from './scripts/release/notes.ts'; console.log(SIBLINGS.map((s) => s.repo).join(' '))")
+                  for repo in $repos; do
+                    ahead=$(gh api "repos/$repo/compare/main...dev" --jq '.ahead_by')
+                    if [ "$ahead" = 0 ]; then
+                      echo "$repo: main already has everything on dev"
+                      continue
+                    fi
+                    url=$(gh pr list --repo "$repo" --base main --head dev --state open --json url --jq '.[0].url // empty')
+                    if [ -z "$url" ]; then
+                      url=$(gh pr create --repo "$repo" --base main --head dev \
+                        --title "chore: release dev for remappr $TAG" \
+                        --body "Brings dev into main for the remappr $TAG release.")
+                    fi
+                    if ! gh pr merge "$url" --repo "$repo" --merge; then
+                      echo "::error::$url could not be merged (a conflict?): merge it by hand, then re-run the failed jobs."
+                      exit 1
+                    fi
+                    echo "$repo: dev released to main ($url)"
+                  done
+
     # Sibling-repo notes + pinned commits (scripts/release/). Runs in the
     # `remappr` environment for REMAPPR_GIT_TOKEN (the builder is private).
     notes:
-        needs: release
+        needs: [release, promote-siblings]
         if: needs.release.outputs.release_created == 'true'
         runs-on: ubuntu-latest
         environment: remappr
@@ -105,10 +147,11 @@ jobs:
     # Publishes the draft with the PAT: a release published with GITHUB_TOKEN
     # would not trigger build-release / main / docs / discord. Runs even if the
     # notes job failed, publishing release-please's notes as they are, so a
-    # GitHub hiccup never strands a release as a draft.
+    # GitHub hiccup never strands a release as a draft. It waits for the
+    # siblings, though: without them the installers would ship stale siblings.
     publish:
-        needs: [release, notes]
-        if: always() && needs.release.outputs.release_created == 'true'
+        needs: [release, promote-siblings, notes]
+        if: always() && needs.release.outputs.release_created == 'true' && needs.promote-siblings.result == 'success'
         runs-on: ubuntu-latest
         environment: github-pages
         steps:

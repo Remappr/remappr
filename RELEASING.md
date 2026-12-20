@@ -13,8 +13,8 @@ ever merges into `main`:
 2. **PR it into `dev`.** Every push to `dev` redeploys staging at
    **dev.remappr.com** (`dev-deploy.yml`); nothing is released. Test it there.
    Branches pile up on `dev` until the batch is ready.
-3. **Release: PR `dev` into `main`.** Promote the sibling repos the same way
-   first (below). `main-guard.yml` fails any PR into `main` that does not come
+3. **Release: PR `dev` into `main`.** The sibling repos are released with it
+   (below). `main-guard.yml` fails any PR into `main` that does not come
    from `dev` (release-please's own PR aside), so a branch never ships by
    itself. A quick fix goes the same way: into `dev`, then `dev` → `main`.
 4. **Merge with "Create a merge commit"**, never squash. release-please reads
@@ -23,6 +23,9 @@ ever merges into `main`:
 5. **That's the release.** `release.yml` then, without further input:
     - opens the release-please PR and auto-merges it,
     - creates the GitHub release as a **draft**,
+    - releases the sibling repos (job `promote-siblings`): in each, a PR `dev`
+      → `main`, merged at once. If one conflicts, notes and publish wait: merge
+      it by hand, then re-run the failed jobs,
     - adds the sibling repos' changes to the notes and records the sibling
       commits it was built from (`scripts/release/`),
     - publishes it, which fires:
@@ -58,10 +61,11 @@ The app is built with three repos linked in as source
 (`scripts/link-remappr.cjs`): `remapprClientFirmware`, `remapprUI` and the
 private `remapprBuilder`. A release takes each one's **default branch** as it
 is at release time, so they follow the same flow: branch from `main`, PR into
-`dev`, and PR their `dev` into `main` before the app's `dev` → `main`.
-CI on the app's `dev` → `main` PR (`ci.yml`, `pr-preview.yml`) links the
-siblings' `main`, so it fails when the app needs a sibling change that is
-still waiting on that sibling's `dev`.
+`dev`. Their `dev` → `main` is not done by hand: the app's release does it
+(`promote-siblings` in `release.yml`) before it records their commits. CI on
+the app's `dev` → `main` PR (`ci.yml`, `pr-preview.yml`) therefore links the
+siblings' `dev`, which is what that release ships. `RELEASE_PAT` must be able
+to push and merge PRs in every sibling repo.
 
 The notes list their `feat` / `fix` / `perf` commits since the previous release
 under the same headings as the app's, scoped by repo (`firmware/vial: …`),
