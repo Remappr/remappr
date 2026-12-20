@@ -211,7 +211,7 @@ describe('GitHub proxy', () => {
         stubFetch()
         await expect(
             call(IpcChannels.BOARD_SOURCE_GITHUB_FETCH, { sourceId: 'a', url }),
-        ).rejects.toThrow(/api.github.com/)
+        ).rejects.toThrow(/api\.github\.com/)
         expect(h.fetches).toHaveLength(0)
     })
 
