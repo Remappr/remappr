@@ -42,6 +42,7 @@ export function ClusterMembers({
     viaLabel,
     onOpen,
     onChanged,
+    appKey,
 }: {
     api: MembersApi
     members: MemberView[]
@@ -52,6 +53,10 @@ export function ClusterMembers({
     onOpen: (m: MemberView) => void
     /** Re-list after a change. */
     onChanged: () => Promise<void>
+    /** App mode (F7, plan app-cluster-key-push K2): the attached coordinator's
+     *  key is the app's to make. A removal then writes a new key, and Re-key
+     *  writes one instead of CLUSTER.REKEY (a device-made key only). */
+    appKey?: () => Promise<void>
 }): JSX.Element | null {
     const { confirm, dialog } = useConfirm()
     const [caps, setCaps] = useState<Record<number, Caps>>({})
@@ -89,6 +94,15 @@ export function ClusterMembers({
         [onChanged],
     )
 
+    // App mode: the removal stands, then the coordinator gets a new key.
+    const withNewKey = useCallback(
+        async (act: () => Promise<void>, via: number): Promise<void> => {
+            await act()
+            if (appKey && via === 0) await appKey()
+        },
+        [appKey],
+    )
+
     const handleRemove = useCallback(
         async (m: MemberView): Promise<void> => {
             const label = memberLabel(m)
@@ -101,10 +115,10 @@ export function ClusterMembers({
             })
             if (!ok) return
             await run(`Removed ${label}`, 'Failed to remove member', () =>
-                api.forget(m.shortId, m.via),
+                withNewKey(() => api.forget(m.shortId, m.via), m.via),
             )
         },
-        [api, confirm, run],
+        [api, confirm, run, withNewKey],
     )
 
     const handleForgetPeer = useCallback(
@@ -118,10 +132,10 @@ export function ClusterMembers({
             })
             if (!ok) return
             await run('Peer forgotten', 'Failed to forget the peer', () =>
-                api.forgetPeer(via),
+                withNewKey(() => api.forgetPeer(via), via),
             )
         },
-        [api, confirm, run],
+        [api, confirm, run, withNewKey],
     )
 
     const handleRekey = useCallback(
@@ -134,14 +148,14 @@ export function ClusterMembers({
             })
             if (!ok) return
             await run('Cluster re-keyed', 'Failed to re-key the cluster', () =>
-                api.rekey(via),
+                appKey && via === 0 ? appKey() : api.rekey(via),
             )
         },
-        [api, confirm, run],
+        [api, confirm, run, appKey],
     )
 
     const advanced = coordinators.filter(
-        (via) => caps[via]?.forget || caps[via]?.rekey,
+        (via) => caps[via]?.forget || caps[via]?.rekey || (appKey && via === 0),
     )
     if (members.length === 0 && advanced.length === 0) return null
 
@@ -175,7 +189,7 @@ export function ClusterMembers({
                                     Forget paired peer…
                                 </DropdownMenuItem>
                             )}
-                            {caps[via]?.rekey && (
+                            {(caps[via]?.rekey || (appKey && via === 0)) && (
                                 <DropdownMenuItem
                                     onSelect={() => void handleRekey(via)}
                                 >

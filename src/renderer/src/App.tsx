@@ -35,6 +35,7 @@ import useGitSyncStore from '@/stores/gitSyncStore'
 import useHistoryStore from '@/stores/historyStore'
 import useLicenseStore from '@/stores/licenseStore'
 import { useConfigRuntimeSync } from '@/hooks/use-config-runtime-sync'
+import { useClusterKeyGuard } from '@/hooks/use-cluster-key-guard'
 import { useHostFeed } from '@/features/display/useHostFeed'
 import { connectDemo } from '@/features/connection/demo/connectDemo'
 import { connectTransport } from '@/features/connection/connectTransport'
@@ -61,6 +62,8 @@ function App(): JSX.Element {
     useConfigRuntimeSync()
     // Time, CPU, media, texts... for the connected device's screens.
     useHostFeed()
+    // F7 app mode: a new app-mode cluster gets its key on first connect.
+    useClusterKeyGuard()
 
     const updateLockState = useCallback(async (): Promise<void> => {
         if (!service) return
