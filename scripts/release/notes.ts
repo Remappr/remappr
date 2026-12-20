@@ -221,3 +221,36 @@ export function buildReleaseBody(
     }
     return writeLock(lines.join('\n'), lock)
 }
+
+/** The tag a sibling's release takes: the app's, named for the app, so it
+ *  never collides with a version of the sibling's own. */
+export const siblingTag = (appTag: string): string => `remappr-${appTag}`
+
+/** The body of a sibling's own GitHub release, which marks the commit an app
+ *  release shipped: its feat / fix / perf commits since the previous one
+ *  under release-please's headings (no dedupe against the app, no repo
+ *  prefix: it is the sibling's own page), and a link to the app release. */
+export function siblingReleaseBody(
+    commits: Commit[],
+    appTag: string,
+    appUrl: string,
+): string {
+    const sections = new Map<string, string[]>()
+    for (const commit of commits) {
+        const entry = parseCommit(commit)
+        if (!entry) continue
+        const scope = entry.scope ? `**${entry.scope}:** ` : ''
+        const lines = sections.get(entry.heading) ?? []
+        lines.push(
+            `* ${scope}${entry.subject} ([${entry.sha.slice(0, 7)}](${entry.url}))`,
+        )
+        sections.set(entry.heading, lines)
+    }
+    const out = [`Shipped in [Remappr ${appTag}](${appUrl}).`, '']
+    if (sections.size === 0) out.push('No user-visible changes.', '')
+    for (const heading of HEADING_ORDER) {
+        const lines = sections.get(heading)
+        if (lines) out.push(`### ${heading}`, '', ...lines, '')
+    }
+    return out.join('\n').trimEnd() + '\n'
+}

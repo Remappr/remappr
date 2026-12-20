@@ -33,6 +33,10 @@ ever merges into `main`:
         - `main.yml`: remappr.com,
         - `docs.yml`: the docs' What's new page,
         - `discord-release.yml`: the announcement, with an `@everyone` ping,
+    - marks the shipped commit in each sibling (job `sibling-releases`): a
+      GitHub release tagged `remappr-<app tag>` (e.g. `remappr-v0.0.17`) with
+      that sibling's own `feat` / `fix` / `perf` commits and a link to the app
+      release. The siblings have no versions of their own,
     - brings `dev` level with `main` (job `sync-dev`): a PR `main` → `dev`
       holding the release commit (version bump, CHANGELOG), merged at once. If
       it conflicts, the PR stays open: merge it by hand.
@@ -64,8 +68,10 @@ is at release time, so they follow the same flow: branch from `main`, PR into
 `dev`. Their `dev` → `main` is not done by hand: the app's release does it
 (`promote-siblings` in `release.yml`) before it records their commits. CI on
 the app's `dev` → `main` PR (`ci.yml`, `pr-preview.yml`) therefore links the
-siblings' `dev`, which is what that release ships. `RELEASE_PAT` must be able
-to push and merge PRs in every sibling repo.
+siblings' `dev`, which is what that release ships. Each app release also
+leaves a `remappr-<app tag>` release in every sibling, on the commit it shipped:
+check that tag out to get a release's sibling source. `RELEASE_PAT` must be
+able to push, merge PRs and create releases in every sibling repo.
 
 The notes list their `feat` / `fix` / `perf` commits since the previous release
 under the same headings as the app's, scoped by repo (`firmware/vial: …`),

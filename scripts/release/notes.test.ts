@@ -6,7 +6,9 @@ import {
     parseCommit,
     readLock,
     SIBLINGS,
+    siblingReleaseBody,
     siblingSections,
+    siblingTag,
     stripLock,
     writeLock,
 } from './notes.ts'
@@ -159,5 +161,46 @@ describe('buildReleaseBody', () => {
     it('only sets the lock when the siblings have nothing new', () => {
         const body = buildReleaseBody(APP_BODY, [], { ui: 'u' })
         expect(stripLock(body)).toBe(APP_BODY.trimEnd())
+    })
+})
+
+describe('siblingReleaseBody', () => {
+    const APP_URL = 'https://github.com/Remappr/remappr/releases/tag/v0.0.17'
+
+    it('files its own commits by heading and links the app release', () => {
+        const body = siblingReleaseBody(
+            [
+                commit('fix(vial): encoder swap (#190)'),
+                commit('chore: bump deps'),
+                commit('feat: kle import'),
+            ],
+            'v0.0.17',
+            APP_URL,
+        )
+        expect(body).toBe(
+            [
+                `Shipped in [Remappr v0.0.17](${APP_URL}).`,
+                '',
+                '### Features',
+                '',
+                '* kle import ([aaaaaaa](https://github.com/x/y/commit/' +
+                    'a'.repeat(40) +
+                    '))',
+                '',
+                '### Bug Fixes',
+                '',
+                '* **vial:** encoder swap (#190) ([aaaaaaa](https://github.com/x/y/commit/' +
+                    'a'.repeat(40) +
+                    '))',
+                '',
+            ].join('\n'),
+        )
+    })
+
+    it('says so when nothing user-visible changed', () => {
+        expect(
+            siblingReleaseBody([commit('ci: x')], 'v0.0.17', APP_URL),
+        ).toContain('No user-visible changes.')
+        expect(siblingTag('v0.0.17')).toBe('remappr-v0.0.17')
     })
 })

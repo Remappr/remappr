@@ -8,15 +8,19 @@
 //   GH_TOKEN           reads the app's draft release (contents: write)
 //   SIBLING_TOKEN      reads the sibling repos, the builder is private
 //   OUT                where to write the finished release body
+//   SIBLING_OUT        optional: a directory that gets, per sibling read,
+//                      <name>.md (its own release notes) and <name>.json
+//                      ({ repo, head }), for release.yml's sibling-releases
 // A sibling that can't be read is left out of the notes and the lock (and
 // logged); the release still goes out.
-import { writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import {
     buildReleaseBody,
     type Commit,
     type Lock,
     readLock,
     type Sibling,
+    siblingReleaseBody,
     SIBLINGS,
 } from './notes.ts'
 
@@ -135,6 +139,25 @@ async function main(): Promise<void> {
     const body = buildReleaseBody(current.body ?? '', found, lock)
     writeFileSync(env('OUT'), body)
     console.log(body)
+
+    const siblingOut = process.env.SIBLING_OUT
+    if (siblingOut) {
+        mkdirSync(siblingOut, { recursive: true })
+        const appUrl = `https://github.com/${repo}/releases/tag/${tag}`
+        for (const { sibling, commits } of found) {
+            writeFileSync(
+                `${siblingOut}/${sibling.name}.md`,
+                siblingReleaseBody(commits, tag, appUrl),
+            )
+            writeFileSync(
+                `${siblingOut}/${sibling.name}.json`,
+                JSON.stringify({
+                    repo: sibling.repo,
+                    head: lock[sibling.name],
+                }),
+            )
+        }
+    }
 }
 
 await main()
