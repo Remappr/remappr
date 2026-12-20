@@ -24,9 +24,31 @@ export function ClusterMembersPanel({
     onClose,
     frame: Frame = Modal,
 }: Props): JSX.Element {
-    const api = useConnectionStore((s) => s.service?.members)
+    const service = useConnectionStore((s) => s.service)
+    const api = service?.members
     const openMember = useConnectionStore((s) => s.openMember)
     const [members, setMembers] = useState<MemberView[]>([])
+    // F7 app mode: this coordinator's key is the app's to write.
+    const [appKey, setAppKey] = useState(false)
+
+    useEffect(() => {
+        let cancelled = false
+        void (service?.clusterKeyStatus?.() ?? Promise.resolve(null))
+            .catch(() => null)
+            .then((s) => {
+                if (!cancelled)
+                    setAppKey(
+                        !!(
+                            s?.appMakes &&
+                            s.coordinator &&
+                            service?.rotateClusterKey
+                        ),
+                    )
+            })
+        return (): void => {
+            cancelled = true
+        }
+    }, [service])
 
     const relist = useCallback(
         (): Promise<void> =>
@@ -64,6 +86,9 @@ export function ClusterMembersPanel({
                         void openMember(m)
                     }}
                     onChanged={relist}
+                    {...(appKey && service?.rotateClusterKey
+                        ? { appKey: () => service.rotateClusterKey!() }
+                        : {})}
                 />
             )}
             {members.length === 0 && (
