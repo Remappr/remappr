@@ -35,6 +35,7 @@ import { BatteryIndicator } from '@/features/battery/BatteryIndicator'
 import { shownBattery } from '@/features/battery/battery'
 import { useConfirm } from '@/components/ConfirmDialog'
 import { clusterCoordinator, notReachable, useNodeRoster } from './nodeRoster'
+import { ClusterMembers } from './ClusterMembers'
 
 const errText = (e: unknown): string =>
     e instanceof Error ? e.message : String(e)
@@ -47,12 +48,6 @@ function nodeStatus(n: NodeView): string {
         ? ` · ${n.hopCount} hop${n.hopCount > 1 ? 's' : ''}`
         : ''
     return `${link}${rssi}${hops}`
-}
-
-/** A member's name: what it is and its cluster short-id. */
-function memberLabel(m: MemberView): string {
-    const kind = m.kind ? m.kind[0].toUpperCase() + m.kind.slice(1) : 'Member'
-    return `${kind} 0x${m.shortId.toString(16).padStart(4, '0')}`
 }
 
 export function DongleLanding(): JSX.Element {
@@ -477,49 +472,31 @@ export function DongleLanding(): JSX.Element {
                             })}
                         </div>
                     )}
-                    {members.length > 0 && (
-                        <>
-                            <h2 className="eyebrow mt-6 mb-3 font-medium">
-                                Cluster members
-                            </h2>
-                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                                {members.map((m) => (
-                                    <button
-                                        key={m.uid}
-                                        type="button"
-                                        onClick={() => void handleOpenMember(m)}
-                                        className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card px-3.5 py-3 text-left transition-colors hover:border-foreground/30 hover:bg-accent"
-                                    >
-                                        <NodeIcon
-                                            kind={m.kind}
-                                            className="size-5 shrink-0 text-muted-foreground"
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-1.5">
-                                                <span className="truncate text-sm font-semibold">
-                                                    {memberLabel(m)}
-                                                </span>
-                                                {m.battery && (
-                                                    <BatteryIndicator
-                                                        battery={shownBattery(
-                                                            m.battery,
-                                                        )}
-                                                        className="ml-auto"
-                                                    />
-                                                )}
-                                            </div>
-                                            <div className="text-caption text-muted-foreground">
-                                                via{' '}
-                                                {nodes.find(
-                                                    (n) => n.id === m.via,
-                                                )?.label ?? 'its main node'}
-                                                {' · '}v{m.firmwareVersion}
-                                            </div>
-                                        </div>
-                                    </button>
-                                ))}
-                            </div>
-                        </>
+                    {membersApi && (
+                        <ClusterMembers
+                            api={membersApi}
+                            members={members}
+                            coordinators={[
+                                ...new Set([
+                                    // a coordinator with no member listed
+                                    // (its peer off) still gets Advanced
+                                    ...nodes
+                                        .filter(
+                                            (n) =>
+                                                n.secured &&
+                                                n.clusterRole === 'coordinator',
+                                        )
+                                        .map((n) => n.id),
+                                    ...members.map((m) => m.via),
+                                ]),
+                            ]}
+                            viaLabel={(via) =>
+                                nodes.find((n) => n.id === via)?.label ??
+                                'its main node'
+                            }
+                            onOpen={(m) => void handleOpenMember(m)}
+                            onChanged={relist}
+                        />
                     )}
                 </DongleBody>
             </div>

@@ -2,6 +2,7 @@
 import { useMemo, type JSX } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import type { ActionId, ControlsCatalog } from '@firmware/devices/types'
+import { FACTORY_RESET_ACTION } from '@firmware/devices/systemActions'
 import { KeyActionPicker } from '@/features/actions/KeyActionPicker'
 import { devicePicker } from './devicePicker'
 
@@ -49,6 +50,9 @@ export function DeviceActionPicker({
                     layers={[]}
                     codec={picker.codec}
                     catalog={picker.catalog}
+                    isDestructive={(draft) =>
+                        picker.fromDraft(draft) === FACTORY_RESET_ACTION
+                    }
                     onChange={(draft) => {
                         const id = picker.fromDraft(draft)
                         if (id !== undefined) onPick(id)

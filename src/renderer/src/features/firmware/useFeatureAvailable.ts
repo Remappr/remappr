@@ -21,6 +21,8 @@ export const FEATURE_PROBES = {
     // §N4b-3: cluster-diag + role-event facade — present only on a node whose
     // firmware wired a cluster-diag source (Cap.CLUSTER_DIAG).
     cluster: (s) => s.cluster,
+    // The cluster members a coordinator lists (Cluster dialog's Members tab).
+    members: (s) => s.members,
     // §5.2-E: host input method for &unicode bindings — present only on a node
     // whose firmware wired unicode ops (Cap.UNICODE) and built the Unicode
     // behavior family in (without it the input method does nothing).
