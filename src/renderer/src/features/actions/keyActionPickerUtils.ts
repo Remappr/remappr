@@ -174,3 +174,15 @@ export function resolveSelection(
     }
     return { kind: action.kind, params: [...action.params] }
 }
+
+/** Whether binding @p draft needs a confirm first (it wipes the device when
+ *  pressed): @p override decides when given, else the action type's own
+ *  `destructive` mark. */
+export function isDestructivePick(
+    draft: { kind: string; params: number[] },
+    actionTypes: readonly ActionType[],
+    override?: (draft: { kind: string; params: number[] }) => boolean,
+): boolean {
+    if (override) return override(draft)
+    return !!actionTypes.find((t) => t.id === draft.kind)?.destructive
+}

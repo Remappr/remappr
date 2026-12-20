@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import type { ActionSlot, ActionType } from '@firmware/types'
 import {
     behaviorRefFor,
+    isDestructivePick,
     resolveSelection,
     sameParams,
     subsumedBehaviorIds,
@@ -164,5 +165,43 @@ describe('resolveSelection', () => {
             kind: '9',
             params: [4],
         })
+    })
+})
+
+describe('isDestructivePick', () => {
+    const types = [
+        {
+            id: 'reset',
+            displayName: 'Factory Reset',
+            slots: [],
+            destructive: true,
+        },
+        { id: 'kp', displayName: 'Key', slots: [] },
+    ] as ActionType[]
+
+    it('asks for an action type marked destructive only', () => {
+        expect(isDestructivePick({ kind: 'reset', params: [] }, types)).toBe(
+            true,
+        )
+        expect(isDestructivePick({ kind: 'kp', params: [4] }, types)).toBe(
+            false,
+        )
+        expect(isDestructivePick({ kind: 'gone', params: [] }, types)).toBe(
+            false,
+        )
+    })
+
+    it('lets the caller decide instead (grouped device kinds)', () => {
+        const draft = { kind: 'kp', params: [9] }
+        expect(isDestructivePick(draft, types, (d) => d.params[0] === 9)).toBe(
+            true,
+        )
+        expect(
+            isDestructivePick(
+                { kind: 'reset', params: [] },
+                types,
+                () => false,
+            ),
+        ).toBe(false)
     })
 })

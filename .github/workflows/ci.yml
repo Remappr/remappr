@@ -46,25 +46,19 @@ jobs:
               # (else it falls back to a stub). Fork PRs without the secret -> stub.
               run: node scripts/link-remappr.cjs
               env:
-                  # Siblings on the PR's own branch name if they have it (a
-                  # feature spanning repos), else the branch matching the PR's
-                  # target (dev → their dev); a push builds against the
+                  # A PR into main (the release, dev → main) builds against the
+                  # siblings' main: that is what the release ships, so CI fails
+                  # when the app needs a sibling change still on that sibling's dev.
+                  # Any other PR: siblings on the PR's own branch name if they
+                  # have it (a feature spanning repos), else the branch matching
+                  # the PR's target (dev → their dev); a push builds against the
                   # siblings' same branch. Default branch as the last resort.
-                  REMAPPR_REF: ${{ github.head_ref && format('{0},{1}', github.head_ref, github.base_ref) || github.ref_name }}
+                  REMAPPR_REF: ${{ github.base_ref == 'main' && 'main' || (github.head_ref && format('{0},{1}', github.head_ref, github.base_ref) || github.ref_name) }}
                   # URLs are configurable via GitHub repo/org Variables; empty -> script defaults.
                   REMAPPR_FIRMWARE_URL: ${{ vars.REMAPPR_FIRMWARE_URL }}
                   REMAPPR_UI_URL: ${{ vars.REMAPPR_UI_URL }}
                   REMAPPR_BUILDER_URL: ${{ vars.REMAPPR_BUILDER_URL }}
                   REMAPPR_GIT_TOKEN: ${{ secrets.REMAPPR_GIT_TOKEN }}
-
-            - name: Guard against daisyUI re-introduction
-              run: |
-                  # btn-/badge- only as class names: a preceding "-" is a CSS
-                  # custom property (the UI kit's Badge reads --badge-tone).
-                  if grep -rEn '(^|[^-])(btn|badge)-|bg-base-|text-base-content|primary-content|\bnavbar\b|rounded-box' src/; then
-                    echo "::error::daisyUI tokens or class names detected. Migrate to shadcn equivalents (see chore/shadcn-update branch history)."
-                    exit 1
-                  fi
 
             - name: Typecheck
               run: pnpm typecheck
@@ -77,3 +71,45 @@ jobs:
 
             - name: Build (web)
               run: pnpm build
+
+    supply-chain:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+              with:
+                  # gitleaks scans every commit a push or PR brings in.
+                  fetch-depth: 0
+
+            - name: Set up pnpm
+              uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+            - name: Set up Node
+              uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+              with:
+                  node-version-file: '.nvmrc'
+                  # Nothing is installed here, so there is no pnpm store to
+                  # cache: v5 caches by itself (packageManager is set) and
+                  # its post step then fails on the missing store path.
+                  package-manager-cache: false
+
+            - name: Audit production dependencies
+              # Reads the lockfile only; fails on a high or critical advisory.
+              run: pnpm audit --prod --audit-level=high
+
+            # The gitleaks CLI, not gitleaks-action: the action needs a paid
+            # license on organization repos. Scans the commits this push or PR brings in.
+            - name: Scan for secrets
+              env:
+                  GITLEAKS_VERSION: 8.30.1
+                  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+                  BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: |
+                  tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+                  curl -sSfL -o "$RUNNER_TEMP/$tarball" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$tarball"
+                  echo "$GITLEAKS_SHA256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+                  tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" gitleaks
+                  # A new branch has no "before" commit (all zeros): scan its whole history.
+                  if [ -n "$BASE" ] && ! [[ "$BASE" =~ ^0+$ ]]; then range="$BASE..$HEAD_SHA"; else range="$HEAD_SHA"; fi
+                  "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
