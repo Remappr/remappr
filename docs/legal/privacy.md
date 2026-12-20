@@ -25,8 +25,14 @@ policy is about what happens when you choose to sign in.
   in your browser or in the desktop app's data folder.
 - Talking to your keyboard (USB, Bluetooth, serial) happens on your computer.
   Nothing about your device is sent to us.
-- There are **no analytics, no telemetry, no advertising and no tracking
-  cookies**, signed in or not.
+- There is **no telemetry, no advertising and no tracking cookies**, signed
+  in or not. The desktop app sends no analytics at all.
+- The web app (remappr.com, dev.remappr.com) uses **Cloudflare Web
+  Analytics** to count page views. It sets no cookies, stores nothing in your
+  browser and does not fingerprint you; Cloudflare sees your IP address and
+  user-agent to count the visit. We see only
+  totals (pages, referrers, countries, browsers, load times). Legal basis:
+  legitimate interest in knowing how the site is used.
 - The app loads its news and release notes from GitHub (`api.github.com`,
   `raw.githubusercontent.com`), so GitHub sees your IP address when it does.
   The web app itself is served by GitHub Pages, which sees your IP address
@@ -65,13 +71,13 @@ you choose. Comments on public items are public.
 
 ## Who processes it for us
 
-| Service                 | What for                                                    | Where                   |
-| ----------------------- | ----------------------------------------------------------- | ----------------------- |
-| Supabase                | database, sign-in, file storage, server functions           | EU (Frankfurt, Germany) |
-| Resend                  | sending sign-in emails                                      | EU (Ireland)            |
-| Stripe                  | payments and invoices                                       | US / EU                 |
-| Cloudflare              | the docs and staging sites; encrypted database backups (R2) | global                  |
-| GitHub, Discord, Google | only if you sign in with them                               | US                      |
+| Service                 | What for                                                                              | Where                   |
+| ----------------------- | ------------------------------------------------------------------------------------- | ----------------------- |
+| Supabase                | database, sign-in, file storage, server functions                                     | EU (Frankfurt, Germany) |
+| Resend                  | sending sign-in emails                                                                | EU (Ireland)            |
+| Stripe                  | payments and invoices                                                                 | US / EU                 |
+| Cloudflare              | the docs and staging sites; web app page-view counts; encrypted database backups (R2) | global                  |
+| GitHub, Discord, Google | only if you sign in with them                                                         | US                      |
 
 Where data leaves the EEA, the transfer relies on the provider's Standard
 Contractual Clauses or the EU–US Data Privacy Framework.
