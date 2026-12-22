@@ -22,6 +22,7 @@ import { useConfirm } from '@/components/ConfirmDialog'
 import { NodeIcon } from '@/features/devices/NodeIcon'
 import { BatteryIndicator } from '@/features/battery/BatteryIndicator'
 import { shownBattery } from '@/features/battery/battery'
+import { memberGone } from './memberGone'
 import { memberLabel } from './memberLabel'
 
 const errText = (e: unknown): string =>
@@ -115,7 +116,10 @@ export function ClusterMembers({
             })
             if (!ok) return
             await run(`Removed ${label}`, 'Failed to remove member', () =>
-                withNewKey(() => api.forget(m.shortId, m.via), m.via),
+                withNewKey(async () => {
+                    await api.forget(m.shortId, m.via)
+                    await memberGone(api, m)
+                }, m.via),
             )
         },
         [api, confirm, run, withNewKey],
@@ -132,10 +136,19 @@ export function ClusterMembers({
             })
             if (!ok) return
             await run('Peer forgotten', 'Failed to forget the peer', () =>
-                withNewKey(() => api.forgetPeer(via), via),
+                withNewKey(async () => {
+                    await api.forgetPeer(via)
+                    // Listed only while it is on.
+                    const peer = members.find(
+                        (m) =>
+                            m.via === via &&
+                            (m.link === 'esb' || m.link === 'ble'),
+                    )
+                    if (peer) await memberGone(api, peer)
+                }, via),
             )
         },
-        [api, confirm, run, withNewKey],
+        [api, confirm, members, run, withNewKey],
     )
 
     const handleRekey = useCallback(
