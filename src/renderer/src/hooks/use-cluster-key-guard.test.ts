@@ -22,23 +22,31 @@ const KEYLESS: ClusterKeyStatus = {
 }
 
 describe('secureNewCluster (F7 app mode, ruling K2)', () => {
-    it('gives a keyless app-mode coordinator with members a key, once', async () => {
+    it('gives a keyless app-mode coordinator with members a key', async () => {
         const { svc, rotateClusterKey } = fake(KEYLESS)
-        await secureNewCluster(svc)
-        await secureNewCluster(svc)
+        expect(await secureNewCluster(svc)).toBe(true)
         expect(rotateClusterKey).toHaveBeenCalledTimes(1)
     })
 
-    it('leaves every other device alone', async () => {
+    it('leaves a device that needs no key alone, for good', async () => {
         for (const s of [
             null,
             { ...KEYLESS, appMakes: false },
             { ...KEYLESS, held: true },
+        ]) {
+            const { svc, rotateClusterKey } = fake(s)
+            expect(await secureNewCluster(svc)).toBe(true)
+            expect(rotateClusterKey).not.toHaveBeenCalled()
+        }
+    })
+
+    it('asks again while there is no member or another coordinator', async () => {
+        for (const s of [
             { ...KEYLESS, coordinator: false },
             { ...KEYLESS, nodes: 1 },
         ]) {
             const { svc, rotateClusterKey } = fake(s)
-            await secureNewCluster(svc)
+            expect(await secureNewCluster(svc)).toBe(false)
             expect(rotateClusterKey).not.toHaveBeenCalled()
         }
     })

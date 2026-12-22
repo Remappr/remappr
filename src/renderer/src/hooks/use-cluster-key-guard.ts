@@ -3,34 +3,27 @@
 //
 // Device JSON v2 F7 app mode (plan app-cluster-key-push, ruling K2): a
 // coordinator whose key the app makes, with members and no key yet, gets one
-// the first time it connects. The coordinator hands it to its members; the
-// app keeps no copy (K3).
+// as soon as the app sees both. The coordinator hands it to its members; the
+// app keeps no copy (K3). A member can join long after the connect, so the check
+// repeats until it is settled.
 import { useEffect } from 'react'
 import { toast } from 'sonner'
 
 import type { KeyboardService } from '@firmware/service'
 import useConnectionStore from '@/stores/connectionStore'
 
-const checked = new WeakSet<KeyboardService>()
+const CHECK_MS = 5000
 
+/** Give the cluster its key if it needs one. True once there is nothing left to
+ *  do for this device; false = ask again later (no member yet, or not the
+ *  coordinator now). */
 export async function secureNewCluster(
     service: KeyboardService,
-): Promise<void> {
-    if (
-        checked.has(service) ||
-        !service.rotateClusterKey ||
-        !service.clusterKeyStatus
-    )
-        return
-    checked.add(service)
+): Promise<boolean> {
+    if (!service.rotateClusterKey || !service.clusterKeyStatus) return true
     const status = await service.clusterKeyStatus().catch(() => null)
-    if (
-        !status?.appMakes ||
-        !status.coordinator ||
-        status.held ||
-        status.nodes < 2
-    )
-        return
+    if (!status?.appMakes || status.held) return true
+    if (!status.coordinator || status.nodes < 2) return false
     try {
         await service.rotateClusterKey()
         toast.success('Cluster secured', {
@@ -42,21 +35,27 @@ export async function secureNewCluster(
             description: e instanceof Error ? e.message : String(e),
         })
     }
+    return true
 }
 
 export function useClusterKeyGuard(): void {
-    useEffect(
-        () =>
-            useConnectionStore.subscribe((state, prev) => {
-                // A device plugged in, not a node or member opened through it.
-                if (
-                    state.service &&
-                    state.service !== prev.service &&
-                    !state.parentService
-                ) {
-                    void secureNewCluster(state.service)
-                }
-            }),
-        [],
+    // A device plugged in, not a node or member opened through it.
+    const service = useConnectionStore((s) =>
+        s.parentService ? null : s.service,
     )
+    useEffect(() => {
+        if (!service) return
+        let timer: ReturnType<typeof setTimeout> | undefined
+        let live = true
+        const check = async (): Promise<void> => {
+            const settled = await secureNewCluster(service)
+            if (live && !settled)
+                timer = setTimeout(() => void check(), CHECK_MS)
+        }
+        void check()
+        return () => {
+            live = false
+            clearTimeout(timer)
+        }
+    }, [service])
 }
