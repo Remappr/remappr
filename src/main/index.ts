@@ -316,6 +316,11 @@ function createWindow(): void {
 app.whenReady().then((): void => {
     if (!hasInstanceLock) return
 
+    // Ctrl+C / the IDE's Stop signals Chromium's helper processes too. A normal
+    // quit outlives them, tries to restart them and dies with "GPU process isn't
+    // usable". After ready, so this replaces Chromium's own SIGINT handler.
+    if (is.dev) process.once('SIGINT', () => app.exit(0))
+
     if (!isDevBuild()) {
         logFile = openLogFile(app.getPath('logs'))
         teeConsoleToLog(console, logFile, 'main')
