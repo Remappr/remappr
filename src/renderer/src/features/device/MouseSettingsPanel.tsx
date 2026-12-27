@@ -15,6 +15,7 @@ import type {
     Capabilities,
     DeviceConfigApi,
     MouseMotionApi,
+    ReportRateApi,
     SensorApi,
 } from '@firmware/service'
 import {
@@ -74,6 +75,7 @@ export function MouseSettingsPanel({
     motion,
     sensor,
     power,
+    reportRate,
     stagedNote = 'Changes are staged with the rest of the device; Save in the header writes them.',
 }: {
     device: DeviceConfigApi
@@ -81,10 +83,14 @@ export function MouseSettingsPanel({
     sensor?: SensorApi
     /** Its power hardware: the Power section shows only with a battery. */
     power?: Capabilities['power']
+    /** A keyboard's report rate; a mouse has it on its stage. */
+    reportRate?: ReportRateApi
     /** Where staged changes go (the builder keeps them with the design). */
     stagedNote?: string
 }): JSX.Element {
     const draft = device.draft
+    // A keyboard's document has no radio section: Wireless has it.
+    const keyboard = device.personality === 'keyboard'
     const { doc, loading, error } = useSettingsSource(device)
     const [form, setForm] = useState<Form>(() => formOf(doc))
     const [motionCfg, setMotionCfg] = useState<MotionConfig | null>(null)
@@ -98,8 +104,17 @@ export function MouseSettingsPanel({
 
         setForm(formOf(doc))
     }, [doc])
-    // A saved document replaces the live values: re-read them.
-    useEffect(() => draft?.onChanged(() => setLiveKey((k) => k + 1)), [draft])
+    // A saved document replaces the live values: re-read them. A keyboard's
+    // draft changes with every key edit too, so there only a new saved version
+    // counts (its `read` asks the device nothing).
+    useEffect(
+        () =>
+            draft?.onChanged(() => {
+                if (!keyboard) return setLiveKey((k) => k + 1)
+                void device.read().then((s) => setLiveKey(s.configVersion))
+            }),
+        [draft, device, keyboard],
+    )
 
     const dpiMin = motionCfg?.dpiMin ?? 0
     const dpiMax = motionCfg?.dpiMax ?? 0
@@ -137,7 +152,8 @@ export function MouseSettingsPanel({
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
                     <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                     <span>
-                        Read-only view. Connect the mouse over USB to change its
+                        Read-only view. Connect the{' '}
+                        {keyboard ? 'keyboard' : 'mouse'} over USB to change its
                         settings.
                     </span>
                 </div>
@@ -147,9 +163,10 @@ export function MouseSettingsPanel({
                     motion={motion}
                     refreshKey={liveKey}
                     onConfig={setMotionCfg}
+                    reportRate={reportRate}
                 />
             )}
-            {sensor && <SensorPanel sensor={sensor} />}
+            {sensor && <SensorPanel sensor={sensor} pointerOnly={keyboard} />}
             {loading && !doc ? (
                 <p className="text-sm text-muted-foreground">
                     Reading settings…
@@ -173,12 +190,14 @@ export function MouseSettingsPanel({
                         errors={errors}
                         disabled={disabled}
                     />
-                    <RadioSection
-                        value={form.radio}
-                        onChange={(radio) => update({ ...form, radio })}
-                        errors={errors}
-                        disabled={disabled}
-                    />
+                    {!keyboard && (
+                        <RadioSection
+                            value={form.radio}
+                            onChange={(radio) => update({ ...form, radio })}
+                            errors={errors}
+                            disabled={disabled}
+                        />
+                    )}
                     {power?.battery && (
                         <PowerSection
                             powerOff={power.powerOff}

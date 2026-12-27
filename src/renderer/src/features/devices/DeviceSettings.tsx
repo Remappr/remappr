@@ -2,8 +2,10 @@
 //
 // Settings a device has besides what its controls show on the stage (a
 // mouse's pointer flags, curve, radio, power and sensor procedures; a
-// joystick's calibration and power), opened from the device editor's toolbar.
-import { useState, type JSX } from 'react'
+// joystick's calibration and power), opened from the device editor's toolbar;
+// and those of a keyboard's pointer and gamepad controls, from the keymap
+// editor's.
+import { useState, type JSX, type ReactNode } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import type { DeviceKind } from '@firmware/devices/types'
 import type { KeyboardService } from '@firmware/service'
@@ -28,6 +30,22 @@ function displaysOf(s: KeyboardService): JSX.Element | null {
             screens={s.screens}
             deviceName={s.deviceInfo.name}
         />
+    )
+}
+
+/** One of a keyboard's functions, titled. */
+function FunctionPanel({
+    title,
+    children,
+}: {
+    title: string
+    children: ReactNode
+}): JSX.Element {
+    return (
+        <section aria-label={title} className="flex flex-col gap-3">
+            <h2 className="text-base font-semibold">{title}</h2>
+            {children}
+        </section>
     )
 }
 
@@ -62,23 +80,74 @@ const PANELS: Partial<Record<DeviceKind, Panel>> = {
                 {displaysOf(s)}
             </div>
         ) : null,
+    // By what it offers. Power, radio and displays have dialogs of their own.
+    keyboard: (s) =>
+        s.device && (s.motion || s.joystick) ? (
+            <div className="flex flex-col gap-6">
+                {s.motion && (
+                    <FunctionPanel title="Pointer settings">
+                        <MouseSettingsPanel
+                            device={s.device}
+                            motion={s.motion}
+                            sensor={s.sensor}
+                            reportRate={s.reportRate}
+                        />
+                    </FunctionPanel>
+                )}
+                {s.joystick && (
+                    <FunctionPanel title="Gamepad settings">
+                        <JoystickSettingsPanel
+                            joystick={s.joystick}
+                            keyboard={s.device}
+                        />
+                    </FunctionPanel>
+                )}
+            </div>
+        ) : null,
 }
 
-/** The connected device's settings panel, or null when it has none. */
-function panelFor(
-    service: KeyboardService | null,
-): (() => JSX.Element | null) | null {
-    const panel = service?.kind ? PANELS[service.kind] : undefined
-    if (!service || !panel || !panel(service)) return null
-    return () => panel(service)
+/** The device's settings, or null when it has none. */
+const panelOf = (service: KeyboardService): JSX.Element | null =>
+    PANELS[service.kind ?? 'keyboard']?.(service) ?? null
+
+export function DeviceSettingsPanel({
+    service,
+}: {
+    service: KeyboardService
+}): JSX.Element | null {
+    return panelOf(service)
+}
+
+export function DeviceSettingsModal({
+    opened,
+    onClose,
+}: {
+    opened: boolean
+    onClose: () => void
+}): JSX.Element | null {
+    const service = useConnectionStore((s) => s.service)
+    if (!service || !panelOf(service)) return null
+    return (
+        <Modal
+            size="md"
+            kind="live"
+            opened={opened}
+            onClose={onClose}
+            title="Device settings"
+            subtitle={service.deviceInfo.name}
+            headerIcon={<SlidersHorizontal />}
+            isDismissable
+        >
+            {opened ? <DeviceSettingsPanel service={service} /> : null}
+        </Modal>
+    )
 }
 
 /** Toolbar button + dialog for the device's own settings. */
 export function DeviceSettingsButton(): JSX.Element | null {
     const service = useConnectionStore((s) => s.service)
     const [open, setOpen] = useState(false)
-    const render = panelFor(service)
-    if (!render) return null
+    if (!service || !panelOf(service)) return null
     return (
         <>
             <ToolbarButton
@@ -88,18 +157,7 @@ export function DeviceSettingsButton(): JSX.Element | null {
                 active={open}
                 onClick={() => setOpen(true)}
             />
-            <Modal
-                size="md"
-                kind="live"
-                opened={open}
-                onClose={() => setOpen(false)}
-                title="Device settings"
-                subtitle={service?.deviceInfo.name}
-                headerIcon={<SlidersHorizontal />}
-                isDismissable
-            >
-                {open ? render() : null}
-            </Modal>
+            <DeviceSettingsModal opened={open} onClose={() => setOpen(false)} />
         </>
     )
 }

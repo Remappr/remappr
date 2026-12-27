@@ -42,6 +42,12 @@ export const FEATURE_PROBES = {
     // key matrix's scan and debounce settings. Mice and joysticks show their
     // parts in Device settings.
     scanning: (s) => (s.kind ?? 'keyboard') === 'keyboard' && s.sensor,
+    // A keyboard with a pointer or gamepad controls: their settings. Mice and
+    // joysticks have the button in the device editor's toolbar.
+    deviceSettings: (s) =>
+        (s.kind ?? 'keyboard') === 'keyboard' &&
+        s.device &&
+        (s.motion || s.joystick),
     lock: (s) => s.capabilities.lock !== 'none',
     rename: (s) => s.capabilities.rename,
     reorderLayers: (s) => s.capabilities.reorderLayers,

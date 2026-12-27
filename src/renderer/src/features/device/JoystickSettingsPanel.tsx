@@ -14,6 +14,7 @@ import type {
     AxisConfig,
     AxisState,
     DeadzoneSuggestion,
+    DeviceConfigApi,
     JoystickApi,
     JoystickCalStep,
     JoystickStick,
@@ -175,8 +176,11 @@ function ready(
 
 export function JoystickSettingsPanel({
     joystick,
+    keyboard,
 }: {
     joystick: JoystickApi
+    /** The settings of the keyboard the sticks are on, when they are. */
+    keyboard?: DeviceConfigApi
 }): JSX.Element {
     const [config, setConfig] = useState<AxisConfig | null>(null)
     const [phase, setPhase] = useState<Phase>('idle')
@@ -295,7 +299,8 @@ export function JoystickSettingsPanel({
                 <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 p-3 text-xs">
                     <Info className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
                     <span>
-                        Read-only view. Connect the joystick over USB to
+                        Read-only view. Connect the{' '}
+                        {keyboard ? 'keyboard' : 'joystick'} over USB to
                         calibrate it or change its settings.
                     </span>
                 </div>
@@ -329,7 +334,12 @@ export function JoystickSettingsPanel({
                 {note && (
                     <p className="text-xs text-muted-foreground">{note}</p>
                 )}
-                <DeadzoneSuggestions key={round} suggestions={suggestions} />
+                <DeadzoneSuggestions
+                    key={round}
+                    suggestions={suggestions}
+                    sticks={sticks}
+                    draft={keyboard?.draft}
+                />
                 {testing && phase === 'idle' && (
                     <StickTest
                         sticks={sticks}

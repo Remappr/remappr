@@ -1,19 +1,28 @@
 // Pattern check: no GoF pattern (-) — rejected — leaf view over the live MOUSE
 // verbs (service.motion): read the state in force, apply a change at once.
 //
-// Live mouse controls: DPI, acceleration on/off and wheel direction. A change
+// Live mouse controls: DPI, acceleration on/off and wheel direction, and a
+// keyboard's report rate. A change
 // applies at once and stays (across reboots too) until settings are saved,
 // which replaces it with the saved values.
 import { JSX, useCallback, useEffect, useState } from 'react'
 import { Check } from 'lucide-react'
 import { toast } from 'sonner'
 import type { MotionConfig, MouseMotionApi } from '@firmware'
+import type { RateLimits, ReportRateApi } from '@firmware/service'
 
 import { cn } from '@/lib/cn'
 import { Button } from '@/ui/button'
 import { Input } from '@/ui/input'
 import { Label } from '@/ui/label'
 import { Segmented } from '@/ui/segmented'
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/ui/select'
 
 import { SettingsSection } from './SettingRows'
 
@@ -32,10 +41,70 @@ const SCROLL_OPTIONS: { value: Scroll; label: string }[] = [
 const message = (e: unknown): string =>
     e instanceof Error ? e.message : String(e)
 
+function ReportRateRow({
+    rate,
+    refreshKey,
+}: {
+    rate: ReportRateApi
+    refreshKey: number
+}): JSX.Element {
+    const [limits, setLimits] = useState<RateLimits | null>(null)
+    const [busy, setBusy] = useState(false)
+
+    useEffect(() => {
+        rate.get()
+            .then(setLimits)
+            .catch((e: unknown) =>
+                toast.error('Failed to read the report rate', {
+                    description: message(e),
+                }),
+            )
+    }, [rate, refreshKey])
+
+    const pick = async (hz: number): Promise<void> => {
+        setBusy(true)
+        try {
+            // The device may apply a lower rate than the one asked for.
+            const currentHz = await rate.set(hz)
+            setLimits((l) => l && { ...l, currentHz })
+        } catch (e) {
+            toast.error('Failed to set the report rate', {
+                description: message(e),
+            })
+        }
+        setBusy(false)
+    }
+
+    return (
+        <div className="flex items-center gap-2">
+            <Label htmlFor="live-rate" className="w-40 shrink-0 text-xs">
+                Report rate
+            </Label>
+            <Select
+                value={limits ? String(limits.currentHz) : ''}
+                disabled={busy || !rate.writable || !limits}
+                onValueChange={(v) => void pick(Number(v))}
+            >
+                <SelectTrigger id="live-rate" className="h-8 w-32">
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                    {limits?.supported.map((hz) => (
+                        <SelectItem key={hz} value={String(hz)}>
+                            {hz} Hz
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+        </div>
+    )
+}
+
 export function MouseLiveSection({
     motion,
     refreshKey,
     onConfig,
+    reportRate,
 }: {
     motion: MouseMotionApi
     /** Bump to re-read (a save replaces the live values). */
@@ -43,6 +112,7 @@ export function MouseLiveSection({
     /** The motion state read from the mouse (DPI range for the editors). Must
      *  be stable (a state setter): it is a dependency of the read. */
     onConfig?: (cfg: MotionConfig) => void
+    reportRate?: ReportRateApi
 }): JSX.Element {
     const [cfg, setCfg] = useState<MotionConfig | null>(null)
     const [dpi, setDpi] = useState('')
@@ -176,6 +246,9 @@ export function MouseLiveSection({
                     />
                 </div>
             </div>
+            {reportRate && (
+                <ReportRateRow rate={reportRate} refreshKey={refreshKey} />
+            )}
         </SettingsSection>
     )
 }

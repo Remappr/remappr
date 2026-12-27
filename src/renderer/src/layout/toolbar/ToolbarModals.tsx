@@ -61,6 +61,14 @@ export const TOOLBAR_MODALS: readonly ToolbarModalSpec[] = [
         ),
     },
     {
+        id: 'device-settings',
+        Modal: lazyModal(() =>
+            import('@/features/devices/DeviceSettings').then(
+                (m) => m.DeviceSettingsModal,
+            ),
+        ),
+    },
+    {
         id: 'cluster',
         Modal: lazyModal(() =>
             import('@/features/firmware/ClusterModal').then(
