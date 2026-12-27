@@ -12,6 +12,9 @@ dist
 dist-ssr
 out-types
 *.local
+
+# Env files hold secrets: never commit one
+.env*
 src/data
 out
 .DS_Store
