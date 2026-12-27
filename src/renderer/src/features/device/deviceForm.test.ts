@@ -186,6 +186,22 @@ describe('withSections', () => {
         })
     })
 
+    it("keeps a mouse's displays and update settings", () => {
+        const base: ConfigDevice = {
+            schemaVersion: 1,
+            kind: 'remappr.device',
+            meta: { name: 'Mouse' },
+            personality: 'mouse',
+            mouse: { cpi: 800 },
+            displays: [{ part: 2, pages: [] }],
+            update: {},
+        }
+        expect(withSections(base, { mouse: { cpi: 1600 } })).toEqual({
+            ...base,
+            mouse: { cpi: 1600 },
+        })
+    })
+
     it('keeps the sections these pages do not edit', () => {
         const base: ConfigDevice = {
             schemaVersion: 1,

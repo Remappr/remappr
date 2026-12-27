@@ -309,25 +309,21 @@ export function sameSection(
 }
 
 /** `base` with its dongle / mouse / radio sections replaced (an undefined
- *  one is removed). The sections these pages do not edit (the sensor's,
- *  the joystick's, the power timeouts) are kept as they are. */
+ *  one is removed). Every section these pages do not edit is kept as it is. */
 export function withSections(
     base: ConfigDevice,
-    sections: Pick<ConfigDevice, 'dongle' | 'mouse' | 'radio'>,
+    { dongle, mouse, radio }: Pick<ConfigDevice, 'dongle' | 'mouse' | 'radio'>,
 ): ConfigDevice {
-    const out: ConfigDevice = {
-        schemaVersion: base.schemaVersion,
-        kind: base.kind,
-        meta: base.meta,
-        personality: base.personality,
+    const out = { ...base }
+    delete out.dongle
+    delete out.mouse
+    delete out.radio
+    return {
+        ...out,
+        ...(dongle ? { dongle } : {}),
+        ...(mouse ? { mouse } : {}),
+        ...(radio ? { radio } : {}),
     }
-    if (base.sensor) out.sensor = base.sensor
-    if (base.joystick) out.joystick = base.joystick
-    if (base.power) out.power = base.power
-    if (sections.dongle) out.dongle = sections.dongle
-    if (sections.mouse) out.mouse = sections.mouse
-    if (sections.radio) out.radio = sections.radio
-    return out
 }
 
 /** `base` with its power timeouts replaced; an empty or undefined section is
