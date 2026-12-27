@@ -65,6 +65,7 @@ export function useStageBindings({
         ).map((p, i) => ({
             id: p.id,
             header: p.header,
+            ...(layout.keys[i]?.hidden ? { hidden: true } : {}),
             // A slider draws as its own cap; other elements as their shape.
             ...(layout.keys[i]?.element === 'slider'
                 ? {

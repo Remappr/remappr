@@ -5,11 +5,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
 import { toast } from 'sonner'
+import type { ConfigDevice } from '@firmware/config'
 import type { KeyboardService } from '@firmware/service'
 import type { KeyAction } from '@firmware/types'
 import {
     withSaveMode,
     applySaveMode,
+    cancelAutoSave,
     isSaveModeManaged,
     unwrapSaveMode,
 } from './saveMode'
@@ -225,6 +227,24 @@ describe('underlying manual (ZMK/Remappr)', () => {
         expect(base.commit).toHaveBeenCalledTimes(1)
     })
 
+    it('auto mode saves an edit staged while a save runs, once', async () => {
+        const base = fakeService({ saveMode: 'manual', withControls: true })
+        withSaveMode(base, true)
+        const { stage } = base as unknown as { stage: () => void }
+        // This save ends with the later edit still pending, and does not say so.
+        ;(base.commit as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+            undefined,
+        )
+        stage()
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(base.hasPendingChanges()).toBe(true)
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+        expect(base.hasPendingChanges()).toBe(false)
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+    })
+
     it('auto-commit failure surfaces a toast', async () => {
         const base = fakeService({ saveMode: 'manual' })
         ;(base.commit as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
@@ -256,6 +276,177 @@ describe('underlying manual (ZMK/Remappr)', () => {
         expect(base.discardChanges).toHaveBeenCalled()
         await vi.advanceTimersByTimeAsync(2_000)
         expect(base.commit).not.toHaveBeenCalled()
+    })
+})
+
+describe('the pointer and gamepad settings of a keyboard', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    /** A keyboard whose settings draft and keymap share one pending flag. */
+    function composite(): {
+        base: KeyboardService
+        settings: (cpi: number) => ConfigDevice
+        cpi: () => number | undefined
+    } {
+        const base = fakeService({ saveMode: 'manual' })
+        const settings = (cpi: number): ConfigDevice => ({
+            schemaVersion: 1,
+            kind: 'remappr.device',
+            meta: { name: 'K' },
+            personality: 'keyboard',
+            mouse: { cpi },
+        })
+        let doc = settings(800)
+        let saved = doc
+        const commit = base.commit
+        const set = (next: ConfigDevice): void => {
+            if (JSON.stringify(next) === JSON.stringify(doc)) return
+            doc = next
+            void base.setKey(0, 0, action('raises the pending flag'))
+        }
+        Object.assign(base, {
+            kind: 'keyboard',
+            commit: vi.fn(async () => {
+                saved = doc
+                await commit()
+            }),
+            discardChanges: vi.fn(async () => {
+                doc = saved
+                await commit()
+            }),
+            device: {
+                personality: 'keyboard',
+                writable: true,
+                write: vi.fn(async () => 2),
+                draft: {
+                    get: () => doc,
+                    set,
+                    onChanged: () => () => undefined,
+                },
+            },
+        })
+        return { base, settings, cpi: () => doc.mouse?.cpi }
+    }
+
+    it('auto mode saves a change shortly after, like a key edit', async () => {
+        const { base, settings } = composite()
+        const svc = withSaveMode(base, true)
+        svc.device!.draft!.set(settings(1600))
+        expect(base.commit).not.toHaveBeenCalled()
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(base.commit).toHaveBeenCalledTimes(1)
+        // The flag was already up at the second change of a burst.
+        svc.device!.draft!.set(settings(400))
+        await vi.advanceTimersByTimeAsync(600)
+        svc.device!.draft!.set(settings(1200))
+        await vi.advanceTimersByTimeAsync(600)
+        expect(base.commit).toHaveBeenCalledTimes(1)
+        await vi.advanceTimersByTimeAsync(400)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+        expect(svc.hasPendingChanges()).toBe(false)
+    })
+
+    it('auto mode takes a change and a key edit in one save', async () => {
+        const { base, settings } = composite()
+        const svc = withSaveMode(base, true)
+        svc.device!.draft!.set(settings(1600))
+        await vi.advanceTimersByTimeAsync(500)
+        await svc.setKey(0, 0, action('kc_a'))
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).toHaveBeenCalledTimes(1)
+    })
+
+    it('a change during a save waits for it, then gets its own', async () => {
+        const { base, settings } = composite()
+        let finish = (): void => undefined
+        ;(base.commit as ReturnType<typeof vi.fn>).mockImplementationOnce(
+            () => new Promise<void>((done) => (finish = done)),
+        )
+        const svc = withSaveMode(base, true)
+        await svc.setKey(0, 0, action('kc_a'))
+        await vi.advanceTimersByTimeAsync(1_000)
+        svc.device!.draft!.set(settings(1600))
+        await vi.advanceTimersByTimeAsync(3_000)
+        expect(base.commit).toHaveBeenCalledTimes(1)
+        finish()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+    })
+
+    it('manual mode only stages it; Save and Discard take it', async () => {
+        const { base, settings, cpi } = composite()
+        const svc = withSaveMode(base, false)
+        svc.device!.draft!.set(settings(1600))
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).not.toHaveBeenCalled()
+        expect(svc.hasPendingChanges()).toBe(true)
+        await svc.commit()
+        svc.device!.draft!.set(settings(400))
+        await svc.discardChanges()
+        expect(cpi()).toBe(1600)
+        expect(svc.hasPendingChanges()).toBe(false)
+    })
+
+    it.each([
+        ['discard', (s: KeyboardService) => s.discardChanges()],
+        ['leaving it', async (s: KeyboardService) => cancelAutoSave(s)],
+        [
+            'switching to manual',
+            (s: KeyboardService) => applySaveMode(s, false),
+        ],
+    ])('%s cancels its pending auto-save', async (_name, stop) => {
+        const { base, settings } = composite()
+        const svc = withSaveMode(base, true)
+        svc.device!.draft!.set(settings(1600))
+        await stop(svc)
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).not.toHaveBeenCalled()
+    })
+
+    it('disconnecting cancels its pending auto-save', async () => {
+        const { base, settings } = composite()
+        Object.assign(base, { disconnect: vi.fn(async () => undefined) })
+        const svc = withSaveMode(base, true)
+        svc.device!.draft!.set(settings(1600))
+        await svc.disconnect()
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).not.toHaveBeenCalled()
+    })
+
+    it('setting what it already holds saves nothing', async () => {
+        const { base, settings } = composite()
+        const svc = withSaveMode(base, true)
+        svc.device!.draft!.set(settings(800))
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).not.toHaveBeenCalled()
+    })
+
+    it('write() waits for a running save', async () => {
+        const { base, settings } = composite()
+        let finish = (): void => undefined
+        ;(base.commit as ReturnType<typeof vi.fn>).mockImplementationOnce(
+            () => new Promise<void>((done) => (finish = done)),
+        )
+        const svc = withSaveMode(base, true)
+        const save = svc.commit()
+        const write = svc.device!.write(settings(400))
+        await vi.advanceTimersByTimeAsync(0)
+        expect(base.device!.write).not.toHaveBeenCalled()
+        finish()
+        await save
+        expect(await write).toBe(2)
+    })
+
+    it('a keyboard without them, a mouse and a dongle are left alone', () => {
+        const plain = fakeService({ saveMode: 'manual' })
+        expect(withSaveMode(plain, true).device).toBeUndefined()
+        for (const personality of ['mouse', 'dongle']) {
+            const other = fakeService({ saveMode: 'manual' })
+            const device = { personality, draft: { set: vi.fn() } }
+            Object.assign(other, { device })
+            expect(withSaveMode(other, true).device).toBe(device)
+        }
     })
 })
 

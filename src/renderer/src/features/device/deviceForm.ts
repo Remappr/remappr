@@ -20,6 +20,7 @@ import {
     RADIO_AUTO_PAIR_DEFAULT,
     RADIO_FIELDS,
 } from '@firmware/config'
+import type { DeadzoneSuggestion, JoystickStick } from '@firmware/service'
 
 export type NumberDraft<K extends string> = Record<K, string>
 export type DraftErrors = Record<string, string>
@@ -308,25 +309,21 @@ export function sameSection(
 }
 
 /** `base` with its dongle / mouse / radio sections replaced (an undefined
- *  one is removed). The sections these pages do not edit (the sensor's,
- *  the joystick's, the power timeouts) are kept as they are. */
+ *  one is removed). Every section these pages do not edit is kept as it is. */
 export function withSections(
     base: ConfigDevice,
-    sections: Pick<ConfigDevice, 'dongle' | 'mouse' | 'radio'>,
+    { dongle, mouse, radio }: Pick<ConfigDevice, 'dongle' | 'mouse' | 'radio'>,
 ): ConfigDevice {
-    const out: ConfigDevice = {
-        schemaVersion: base.schemaVersion,
-        kind: base.kind,
-        meta: base.meta,
-        personality: base.personality,
+    const out = { ...base }
+    delete out.dongle
+    delete out.mouse
+    delete out.radio
+    return {
+        ...out,
+        ...(dongle ? { dongle } : {}),
+        ...(mouse ? { mouse } : {}),
+        ...(radio ? { radio } : {}),
     }
-    if (base.sensor) out.sensor = base.sensor
-    if (base.joystick) out.joystick = base.joystick
-    if (base.power) out.power = base.power
-    if (sections.dongle) out.dongle = sections.dongle
-    if (sections.mouse) out.mouse = sections.mouse
-    if (sections.radio) out.radio = sections.radio
-    return out
 }
 
 /** `base` with its power timeouts replaced; an empty or undefined section is
@@ -338,4 +335,41 @@ export function withPower(
     const out: ConfigDevice = { ...base }
     delete out.power
     return power && Object.keys(power).length ? { ...out, power } : out
+}
+
+type StickAxis = NonNullable<
+    NonNullable<ConfigDevice['joystick']>['axes']
+>[number]
+
+const AXES_OUT = ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const
+
+/** `base` with a calibration's suggested deadzones on both inputs of `stick`.
+ *  The rest of each input's shaping is kept. */
+export function withDeadzone(
+    base: ConfigDevice,
+    stick: Pick<JoystickStick, 'x' | 'y'>,
+    s: Pick<DeadzoneSuggestion, 'inner' | 'outer'>,
+): ConfigDevice {
+    const axes = base.joystick?.axes ?? []
+    const shaped = [stick.x, stick.y].map(
+        (input): StickAxis => ({
+            // A stick with no entry is radial; a new entry must say so.
+            ...(axes.find((a) => a.input === input) ?? {
+                input,
+                out: AXES_OUT[input],
+                radial: true,
+            }),
+            ...(s.inner === undefined ? {} : { inner: s.inner }),
+            // Measured: how far it reaches. Stored: the band cut off the edge.
+            ...(s.outer === undefined ? {} : { outer: 100 - s.outer }),
+        }),
+    )
+    const rest = axes.filter((a) => a.input !== stick.x && a.input !== stick.y)
+    return {
+        ...base,
+        joystick: {
+            ...base.joystick,
+            axes: [...rest, ...shaped].sort((a, b) => a.input - b.input),
+        },
+    }
 }

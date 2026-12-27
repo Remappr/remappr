@@ -37,7 +37,7 @@ export function neighborInDirection(
     let best: number | null = null
     let bestScore = Infinity
     positions.forEach((p, i) => {
-        if (i === from || p.knob) return
+        if (i === from || p.knob || p.hidden) return
         const m = metric(p.x + p.width / 2 - acx, p.y + p.height / 2 - acy)
         if (!m) return
         const score = m.primary + m.cross * 2

@@ -9,6 +9,7 @@ import {
     mouseFromDraft,
     radioDraft,
     radioFromDraft,
+    withDeadzone,
     withPower,
     withSections,
 } from './deviceForm'
@@ -185,6 +186,22 @@ describe('withSections', () => {
         })
     })
 
+    it("keeps a mouse's displays and update settings", () => {
+        const base: ConfigDevice = {
+            schemaVersion: 1,
+            kind: 'remappr.device',
+            meta: { name: 'Mouse' },
+            personality: 'mouse',
+            mouse: { cpi: 800 },
+            displays: [{ part: 2, pages: [] }],
+            update: {},
+        }
+        expect(withSections(base, { mouse: { cpi: 1600 } })).toEqual({
+            ...base,
+            mouse: { cpi: 1600 },
+        })
+    })
+
     it('keeps the sections these pages do not edit', () => {
         const base: ConfigDevice = {
             schemaVersion: 1,
@@ -234,5 +251,50 @@ describe('withPower', () => {
         expect(withPower(base, {})).not.toHaveProperty('power')
         expect(withPower(base, undefined)).not.toHaveProperty('power')
         expect(withPower(base, undefined).joystick).toEqual({ hatWays: 4 })
+    })
+})
+
+describe('withDeadzone', () => {
+    const base: ConfigDevice = {
+        schemaVersion: 1,
+        kind: 'remappr.device',
+        meta: { name: 'K' },
+        personality: 'keyboard',
+        mouse: { cpi: 800 },
+        joystick: {
+            hatWays: 4,
+            axes: [
+                { input: 0, out: 'x', inner: 3 },
+                { input: 2, out: 'rx', invert: true, outer: 9 },
+            ],
+        },
+    }
+
+    it('sets both inputs of the stick and keeps the rest', () => {
+        const out = withDeadzone(base, { x: 2, y: 3 }, { inner: 6, outer: 97 })
+        expect(out).toEqual({
+            ...base,
+            joystick: {
+                hatWays: 4,
+                axes: [
+                    { input: 0, out: 'x', inner: 3 },
+                    // an entry it had keeps its shaping, not made radial
+                    { input: 2, out: 'rx', invert: true, inner: 6, outer: 3 },
+                    { input: 3, out: 'rx', radial: true, inner: 6, outer: 3 },
+                ],
+            },
+        })
+    })
+
+    it('makes a first entry radial and writes only what was measured', () => {
+        const none = { ...base, joystick: undefined }
+        expect(
+            withDeadzone(none, { x: 0, y: 1 }, { inner: 4 }).joystick,
+        ).toEqual({
+            axes: [
+                { input: 0, out: 'x', radial: true, inner: 4 },
+                { input: 1, out: 'y', radial: true, inner: 4 },
+            ],
+        })
     })
 })

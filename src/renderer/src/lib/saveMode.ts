@@ -24,8 +24,9 @@
 // Save/Discard, 'automatic' hides them and the Header shows the pulsing
 // Auto-save indicator).
 //
-// Scope: keymap + encoder edits. Facade writes (rgb, dynamic entries, macros,
-// advanced) stay immediate by design.
+// Scope: keymap + encoder edits, and the pointer and gamepad settings of a
+// keyboard that has them (service.device). Facade writes (rgb, dynamic entries,
+// macros, advanced) stay immediate by design.
 //
 // One save at a time: every commit and discard of a wrapped service runs
 // through one per-service queue, so the auto-save timer, the Header's Save, a
@@ -34,7 +35,11 @@
 // a device (disconnect, unplug, node / parent / device switch) cancels a
 // pending auto-save, so it never fires at a closed transport or the wrong view.
 import { toastDeviceError } from './saveWithToast'
-import type { KeyboardService, EncoderApi } from '@firmware/service'
+import type {
+    DeviceConfigApi,
+    KeyboardService,
+    EncoderApi,
+} from '@firmware/service'
 import type { KeyAction, KeyUpdate } from '@firmware/types'
 
 const CONTROLS = Symbol('saveMode.controls')
@@ -234,7 +239,11 @@ export function withSaveMode(
                 if (auto) return service.commit() // clears the fw pending flag
                 return flushStaged()
             }
-            return service.commit()
+            await service.commit()
+            // A controls edit made while that save ran is still pending, and the
+            // flag did not change, so nothing else asks for its save.
+            if (auto && service.controls && service.hasPendingChanges())
+                scheduleAutoCommit()
         })
     }
 
@@ -301,6 +310,30 @@ export function withSaveMode(
           }
         : undefined
 
+    // A keyboard's pointer and gamepad settings are staged with its keymap: in
+    // auto mode one save, on the same timer, takes both.
+    const settings = service.device
+    const device: DeviceConfigApi | undefined =
+        settings?.draft &&
+        settings.personality === 'keyboard' &&
+        !underlyingAutomatic
+            ? {
+                  ...settings,
+                  write: (config) => {
+                      cancelAutoCommit()
+                      return exclusive(() => settings.write(config))
+                  },
+                  draft: {
+                      ...settings.draft,
+                      set: (config) => {
+                          settings.draft!.set(config)
+                          if (auto && service.hasPendingChanges())
+                              scheduleAutoCommit()
+                      },
+                  },
+              }
+            : undefined
+
     const controls: SaveModeControls = {
         target: service,
         isAuto: () => auto,
@@ -317,6 +350,7 @@ export function withSaveMode(
 
     const overrides: Record<PropertyKey, unknown> = {
         [CONTROLS]: controls,
+        ...(device ? { device } : {}),
         encoders,
         setKey,
         setKeys,

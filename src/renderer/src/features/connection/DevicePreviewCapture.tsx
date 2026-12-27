@@ -10,6 +10,7 @@ import useDevicePreviewStore, {
     type PreviewKey,
 } from '@/stores/devicePreviewStore'
 import { categoryForBinding } from '@/lib/keymap/keyCategory'
+import { visibleKeys } from '@/lib/keymap/visibleKeys'
 import { freeSliderBoxes } from '@/features/sliders/model'
 
 /**
@@ -47,26 +48,28 @@ export function DevicePreviewCapture(): null {
         const layout = layouts[selectedPhysicalLayoutIndex]
         if (!layout || keymap.layers.length === 0) return
 
-        const keys: PreviewKey[] = resolveBindingLabels(layout, keymap, 0).map(
-            (p): PreviewKey => ({
-                x: p.x,
-                y: p.y,
-                width: p.width,
-                height: p.height,
-                r: p.r,
-                rx: p.rx,
-                ry: p.ry,
-                category: categoryForBinding({
-                    actionLabel: p.actionLabel,
-                    bindingParam1: p.bindingParam1,
-                    actionTypeName: p.actionTypeName,
-                    paramParts: p.paramParts,
-                    outOfRange: p.outOfRange,
-                    isHoldTap: !!p.holdTap,
-                    holdIsLayer: p.holdTap?.holdNodeKind === 'layer',
+        const keys: PreviewKey[] = resolveBindingLabels(layout, keymap, 0)
+            .filter((_, i) => !layout.keys[i]?.hidden)
+            .map(
+                (p): PreviewKey => ({
+                    x: p.x,
+                    y: p.y,
+                    width: p.width,
+                    height: p.height,
+                    r: p.r,
+                    rx: p.rx,
+                    ry: p.ry,
+                    category: categoryForBinding({
+                        actionLabel: p.actionLabel,
+                        bindingParam1: p.bindingParam1,
+                        actionTypeName: p.actionTypeName,
+                        paramParts: p.paramParts,
+                        outOfRange: p.outOfRange,
+                        isHoldTap: !!p.holdTap,
+                        holdIsLayer: p.holdTap?.holdNodeKind === 'layer',
+                    }),
                 }),
-            }),
-        )
+            )
         // Slots are in centi-units like the raw layout; keys above are in U.
         const encoders = (layout.encoders ?? []).map(({ x, y }) => ({
             x: x / 100,
@@ -87,7 +90,7 @@ export function DevicePreviewCapture(): null {
         saveSnapshot(key, {
             name: service.deviceInfo.name,
             communication: communication ?? 'hid',
-            keyCount: layout.keys.length,
+            keyCount: visibleKeys(layout).length,
             layerCount: keymap.layers.length,
             keys,
             encoders,

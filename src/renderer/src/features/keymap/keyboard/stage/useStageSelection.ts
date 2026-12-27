@@ -1,11 +1,12 @@
 // pattern-check: skip — selection state/handlers extracted from KeyboardView
 import { useCallback, useMemo, useRef } from 'react'
 import type { WorkspaceMode } from '@/stores/userSettingsStore'
-import type { ClickModifiers } from '../PhysicalLayoutCanvas'
+import type { ClickModifiers, KeyPosition } from '../PhysicalLayoutCanvas'
 import type { EncoderSelection } from '@/features/encoders/model'
 
 interface Inputs {
     keyCount: number
+    positions: readonly KeyPosition[]
     multiSelection: Set<number>
     selectedKeyPosition: number | undefined
     setSelectedKeyPosition: (position: number | undefined) => void
@@ -31,6 +32,7 @@ interface Selection {
  *  target positions for bulk actions, and a clear-all. */
 export function useStageSelection({
     keyCount,
+    positions,
     multiSelection,
     selectedKeyPosition,
     setSelectedKeyPosition,
@@ -64,7 +66,8 @@ export function useStageSelection({
                 const hi = Math.max(a, position)
                 const next = new Set(multiSelection)
                 if (selectedKeyPosition != null) next.add(selectedKeyPosition)
-                for (let i = lo; i <= hi; i++) if (i < keyCount) next.add(i)
+                for (let i = lo; i <= hi; i++)
+                    if (i < keyCount && !positions[i]?.hidden) next.add(i)
                 setSelectedKeyPosition(undefined)
                 setMultiSelection(next)
             } else if (mods && (mods.metaKey || mods.ctrlKey)) {
@@ -91,6 +94,7 @@ export function useStageSelection({
         },
         [
             keyCount,
+            positions,
             multiSelection,
             selectedKeyPosition,
             setSelectedKeyPosition,

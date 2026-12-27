@@ -8,6 +8,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/ui/dropdown-menu'
+import { visibleKeys } from '@/lib/keymap/visibleKeys'
 import { LayoutThumb } from './LayoutThumb'
 import type { PhysicalLayoutPickerProps } from './PhysicalLayoutPicker'
 
@@ -59,7 +60,7 @@ export function LayoutSelect({
                                 {layout.name}
                             </span>
                             <span className="block text-caption text-muted-foreground">
-                                {layout.keys.length} keys
+                                {visibleKeys(layout).length} keys
                             </span>
                         </span>
                         {index === selectedPhysicalLayoutIndex && (

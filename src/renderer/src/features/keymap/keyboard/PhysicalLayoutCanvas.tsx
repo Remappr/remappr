@@ -78,6 +78,9 @@ export type KeyPosition = PropsWithChildren<{
     knobOnKey?: boolean
     /** A slider at this keymap position: drawn as its own cap. */
     slider?: SliderLegend
+    /** The board has nothing at this position: not drawn, selected or counted;
+     *  it only keeps the indices after it. */
+    hidden?: boolean
 }>
 
 // Pattern check: no GoF pattern (-) — rejected — plain prop/callback shape additions for
@@ -92,7 +95,8 @@ export interface ClickModifiers {
 interface PhysicalLayoutCanvasProps {
     positions: Array<KeyPosition>
     /** Parts on the board that are not keymap positions (a screen, a
-     *  stick…), in centi-units: drawn, not clickable. */
+     *  stick…), in centi-units: drawn, not clickable. One with a `key` (a
+     *  stick's click) is drawn as that position's cap. */
     parts?: readonly PhysicalLayoutPart[]
     selectedPosition?: number
     // Additional positions highlighted as part of a multi-selection.
@@ -236,26 +240,28 @@ const PhysicalLayoutCanvasImpl = ({
     // every render (selection/pan/paint re-renders don't touch the geometry).
     const { rightMost, bottomMost } = useMemo(
         () =>
-            positions.reduce(
-                (
-                    acc: { rightMost: number; bottomMost: number },
-                    {
-                        x,
-                        y,
-                        width,
-                        height,
-                    }: {
-                        x: number
-                        y: number
-                        width: number
-                        height: number
-                    },
-                ): { rightMost: number; bottomMost: number } => ({
-                    rightMost: Math.max(acc.rightMost, x + width),
-                    bottomMost: Math.max(acc.bottomMost, y + height),
-                }),
-                partBounds(parts),
-            ),
+            positions
+                .filter((p) => !p.hidden)
+                .reduce(
+                    (
+                        acc: { rightMost: number; bottomMost: number },
+                        {
+                            x,
+                            y,
+                            width,
+                            height,
+                        }: {
+                            x: number
+                            y: number
+                            width: number
+                            height: number
+                        },
+                    ): { rightMost: number; bottomMost: number } => ({
+                        rightMost: Math.max(acc.rightMost, x + width),
+                        bottomMost: Math.max(acc.bottomMost, y + height),
+                    }),
+                    partBounds(parts),
+                ),
         [positions, parts],
     )
 
@@ -619,11 +625,24 @@ const PhysicalLayoutCanvasImpl = ({
         })
     }, [positions, lighting, perKeyColors, rightMost, bottomMost])
 
+    const partOfKey = useMemo(
+        () =>
+            new Map(
+                parts.flatMap((p) =>
+                    p.key !== undefined && positions[p.key]
+                        ? [[p.key, p] as const]
+                        : [],
+                ),
+            ),
+        [parts, positions],
+    )
     const sliderDir = useSliderDirStore((s) => s.dir)
     const keysPositions = useMemo(
         () =>
             positions.map((p, idx) => {
+                if (p.hidden) return null
                 const posStyle = scalePosition(p, effOneU)
+                const shape = partOfKey.get(idx)?.shape ?? p.shape
                 if (p.slider) {
                     return (
                         <div
@@ -691,12 +710,12 @@ const PhysicalLayoutCanvasImpl = ({
                         data-zoomer={hoverZoom}
                         style={posStyle as React.CSSProperties}
                     >
-                        {p.shape ? (
+                        {shape ? (
                             <ControlShape
                                 control={{
                                     id: p.id ?? String(idx),
                                     name: p.tapText ?? '',
-                                    shape: p.shape,
+                                    shape,
                                     x: 0,
                                     y: 0,
                                     w: p.width,
@@ -747,6 +766,7 @@ const PhysicalLayoutCanvasImpl = ({
             }),
         [
             positions,
+            partOfKey,
             effOneU,
             selectedPosition,
             selectedPositions,
@@ -763,6 +783,10 @@ const PhysicalLayoutCanvasImpl = ({
             showHeaderTag,
             showCategoryDot,
         ],
+    )
+
+    const freeParts = parts.filter(
+        (p) => p.key === undefined || !partOfKey.has(p.key),
     )
 
     const board = (
@@ -792,7 +816,7 @@ const PhysicalLayoutCanvasImpl = ({
             {...props}
         >
             {keysPositions}
-            {parts.map((p) => (
+            {freeParts.map((p) => (
                 <div
                     key={p.id}
                     aria-hidden

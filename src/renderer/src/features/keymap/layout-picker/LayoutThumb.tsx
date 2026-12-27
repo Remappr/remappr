@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import type { PhysicalLayout } from '@firmware/types'
 import { MiniKeyboardPreview } from '@/features/connection/start-page/MiniKeyboardPreview'
 import type { PreviewEncoder, PreviewKey } from '@/stores/devicePreviewStore'
+import { visibleKeys } from '@/lib/keymap/visibleKeys'
 import { freeSliderBoxes } from '@/features/sliders/model'
 
 // Layouts are in centi-units and centi-degrees; the preview takes units.
@@ -23,7 +24,7 @@ export function LayoutThumb({
     maxOneU: number
 }): JSX.Element {
     const { keys, encoders, sliders, oneU } = useMemo(() => {
-        const keys = layout.keys.map(
+        const keys = visibleKeys(layout).map(
             (k): PreviewKey => ({
                 x: k.x / C,
                 y: k.y / C,

@@ -35,8 +35,8 @@ const message = (e: unknown): string =>
 
 /** The sensor that moves the pointer: the first of class pointer, else the
  *  first the device has. */
-const pointerOf = (list: readonly SensorInfo[]): SensorInfo | null =>
-    list.find((s) => s.cls === 'pointer') ?? list[0] ?? null
+const pointerOf = (list: readonly SensorInfo[]): SensorInfo | undefined =>
+    list.find((s) => s.cls === 'pointer') ?? list[0]
 
 // ---------------------------------------------------------------------------
 // Readings
@@ -330,17 +330,31 @@ export function PartPanel({
     )
 }
 
-export function SensorPanel({ sensor }: { sensor: SensorApi }): JSX.Element {
+export function SensorPanel({
+    sensor,
+    pointerOnly = false,
+}: {
+    sensor: SensorApi
+    /** Show nothing without a pointer sensor: a keyboard's first part may be
+     *  its key matrix or battery. */
+    pointerOnly?: boolean
+}): JSX.Element | null {
     const [info, setInfo] = useState<SensorInfo | null>(null)
     const [error, setError] = useState<string | null>(null)
+    const [absent, setAbsent] = useState(false)
 
     useEffect(() => {
         sensor
             .getSensors()
-            .then((list) => setInfo(pointerOf(list)))
+            .then((list) => {
+                const found = pointerOf(list)
+                if (pointerOnly && found?.cls !== 'pointer') setAbsent(true)
+                else setInfo(found ?? null)
+            })
             .catch((e: unknown) => setError(message(e)))
-    }, [sensor])
+    }, [sensor, pointerOnly])
 
+    if (absent) return null
     const description = info
         ? `${info.model}: what it reads now, and what it can measure.`
         : undefined
