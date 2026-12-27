@@ -1,6 +1,7 @@
 // pattern-check: skip — hover-preview restructure of layout chips, presentational only
 import { useCallback, useState } from 'react'
 import { Popover, PopoverTrigger, PopoverContent } from '@/ui/popover'
+import { visibleKeys } from '@/lib/keymap/visibleKeys'
 import { LayoutThumb } from './LayoutThumb'
 import {
     SidebarGroupContent,
@@ -90,8 +91,8 @@ export const PhysicalLayoutPicker = ({
                                                 {layout.name}
                                             </h3>
                                             <p className="truncate text-caption text-muted-foreground">
-                                                {layout.keys.length} keys ·
-                                                hover to preview
+                                                {visibleKeys(layout).length}{' '}
+                                                keys · hover to preview
                                             </p>
                                         </div>
                                         {selected && (
@@ -114,8 +115,8 @@ export const PhysicalLayoutPicker = ({
                                     className="pointer-events-none w-auto p-2"
                                 >
                                     <div className="eyebrow mb-1 px-1">
-                                        {layout.name} · {layout.keys.length}{' '}
-                                        keys
+                                        {layout.name} ·{' '}
+                                        {visibleKeys(layout).length} keys
                                     </div>
                                     <div className="flex justify-center">
                                         <LayoutThumb

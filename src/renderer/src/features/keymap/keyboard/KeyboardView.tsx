@@ -208,6 +208,7 @@ export default function KeyboardView({
         clearSelection,
     } = useStageSelection({
         keyCount,
+        positions,
         multiSelection,
         selectedKeyPosition,
         setSelectedKeyPosition,
@@ -386,7 +387,7 @@ export default function KeyboardView({
             {keyTestActive && (
                 <KeyTestPanel
                     seenCount={keyTestSeen.size}
-                    total={keyCount}
+                    total={keyCount - positions.filter((p) => p.hidden).length}
                     hardware={!!service?.keyTest}
                     onReset={resetKeyTest}
                 />

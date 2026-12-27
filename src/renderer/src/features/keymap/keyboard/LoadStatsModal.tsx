@@ -7,6 +7,7 @@ import { BarChart3 } from 'lucide-react'
 import { Modal } from '@/ui/modal'
 import { useLayout } from '@/hooks/use-layouts'
 import useHeatmapStore from '@/stores/heatmapStore'
+import { visibleKeys } from '@/lib/keymap/visibleKeys'
 
 const FINGERS = ['Pinky', 'Ring', 'Middle', 'Index', 'Thumb'] as const
 
@@ -43,9 +44,10 @@ export function LoadStatsModal({
             topFinger: 0,
         }
         const layout = layouts?.[selectedPhysicalLayoutIndex]
-        if (!layout || layout.keys.length === 0) return empty
+        const visible = layout ? visibleKeys(layout) : []
+        if (!layout || visible.length === 0) return empty
 
-        const xs = layout.keys.map((k) => k.x + k.w / 2)
+        const xs = visible.map((k) => k.x + k.w / 2)
         const minX = Math.min(...xs)
         const maxX = Math.max(...xs)
         const midX = (minX + maxX) / 2
@@ -77,7 +79,7 @@ export function LoadStatsModal({
         }
         layout.keys.forEach((k, pos) => {
             const c = counts[`${selectedPhysicalLayoutIndex}:${pos}`] ?? 0
-            if (!c) return
+            if (!c || k.hidden) return
             const cx = k.x + k.w / 2
             out.total += c
             if (cx < midX) {

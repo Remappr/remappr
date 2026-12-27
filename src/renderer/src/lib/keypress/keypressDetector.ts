@@ -23,6 +23,7 @@ export function findKeyPositionForDomKey(
     const max = Math.min(layer.keys.length, layout.keys.length)
 
     for (let i = 0; i < max; i++) {
+        if (layout.keys[i].hidden) continue
         const action = layer.keys[i]
         const usage = action.label.primaryUsage
         if (usage !== undefined && (usage & 0xffff) === hidUsageCode) return i
@@ -34,6 +35,7 @@ export function findKeyPositionForDomKey(
     // `primary` is the action-type tag on firmwares that split the label slots
     // (ZMK/Remappr, and now the QMK family), so match the value legend too.
     for (let i = 0; i < max; i++) {
+        if (layout.keys[i].hidden) continue
         const label = layer.keys[i].label
         if (
             label.primary === expectedName ||
