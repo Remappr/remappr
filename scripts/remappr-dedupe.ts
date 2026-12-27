@@ -14,6 +14,7 @@ export const remapprDedupe = [
     'react-aria-components',
     'cmdk',
     'sonner',
+    'lucide-react',
     'embla-carousel-react',
     '@radix-ui/react-checkbox',
     '@radix-ui/react-collapsible',
