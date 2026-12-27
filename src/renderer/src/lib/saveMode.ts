@@ -239,7 +239,11 @@ export function withSaveMode(
                 if (auto) return service.commit() // clears the fw pending flag
                 return flushStaged()
             }
-            return service.commit()
+            await service.commit()
+            // A controls edit made while that save ran is still pending, and the
+            // flag did not change, so nothing else asks for its save.
+            if (auto && service.controls && service.hasPendingChanges())
+                scheduleAutoCommit()
         })
     }
 

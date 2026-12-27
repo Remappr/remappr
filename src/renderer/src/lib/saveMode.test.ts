@@ -227,6 +227,24 @@ describe('underlying manual (ZMK/Remappr)', () => {
         expect(base.commit).toHaveBeenCalledTimes(1)
     })
 
+    it('auto mode saves an edit staged while a save runs, once', async () => {
+        const base = fakeService({ saveMode: 'manual', withControls: true })
+        withSaveMode(base, true)
+        const { stage } = base as unknown as { stage: () => void }
+        // This save ends with the later edit still pending, and does not say so.
+        ;(base.commit as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+            undefined,
+        )
+        stage()
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(base.hasPendingChanges()).toBe(true)
+        await vi.advanceTimersByTimeAsync(1_000)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+        expect(base.hasPendingChanges()).toBe(false)
+        await vi.advanceTimersByTimeAsync(5_000)
+        expect(base.commit).toHaveBeenCalledTimes(2)
+    })
+
     it('auto-commit failure surfaces a toast', async () => {
         const base = fakeService({ saveMode: 'manual' })
         ;(base.commit as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
