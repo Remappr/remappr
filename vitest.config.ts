@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import path from 'path'
+import { remapprDedupe } from './scripts/remappr-dedupe'
 
 export default defineConfig({
     // Build constants the app reads (see scripts/backend-env.ts).
@@ -24,6 +25,7 @@ export default defineConfig({
         },
     },
     resolve: {
+        dedupe: remapprDedupe,
         alias: {
             '@': path.resolve(__dirname, './src/renderer/src'),
             '@firmware': path.resolve(__dirname, './src/firmware'),
