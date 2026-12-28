@@ -122,4 +122,30 @@ describe('button map', () => {
         ).not.toBeNull()
         expect(withoutDirect(doc, 0)).toBeNull()
     })
+
+    it('clears a direct action kept in actionBindings', () => {
+        const media = (position: number): object => ({
+            position,
+            action: { type: 'key_press', key: 'VOL_UP' },
+        })
+        // No `mouse` or `joystick` section at all.
+        const doc = {
+            personality: 'mouse',
+            actionBindings: [media(1), media(3)],
+        } as never
+        expect(withoutDirect(doc, 1)).toEqual({
+            personality: 'mouse',
+            actionBindings: [media(3)],
+        })
+        expect(withoutDirect(doc, 0)).toBeNull()
+        const last = {
+            personality: 'joystick',
+            joystick: { buttonActions: [{ action: 'peerPair' }] },
+            actionBindings: [media(1)],
+        } as never
+        expect(withoutDirect(last, 1)).toEqual({
+            personality: 'joystick',
+            joystick: { buttonActions: [{ action: 'peerPair' }] },
+        })
+    })
 })

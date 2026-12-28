@@ -55,11 +55,18 @@ export function withoutDirect(
     doc: ConfigDevice,
     position: number,
 ): ConfigDevice | null {
-    const next = structuredClone(doc)
+    const next = structuredClone(doc) as ConfigDevice & {
+        actionBindings?: { position: number }[]
+    }
     const section = (next.mouse ?? next.joystick) as
         | { buttonActions?: (object | null)[] }
         | undefined
-    if (!section?.buttonActions?.[position]) return null
-    section.buttonActions[position] = null
+    const listed = next.actionBindings ?? []
+    const kept = listed.filter((b) => b.position !== position)
+    const inSection = !!section?.buttonActions?.[position]
+    if (!inSection && kept.length === listed.length) return null
+    if (inSection) section!.buttonActions![position] = null
+    if (kept.length) next.actionBindings = kept
+    else delete next.actionBindings
     return next
 }
