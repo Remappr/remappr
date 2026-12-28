@@ -32,7 +32,7 @@ Controls come in eight kinds, each with its own inspector:
 | **Analog trigger**  | gamepads                | Output, travel (analog / hair trigger / digital), actuation |
 | **Directional pad** | gamepads, flight sticks | Each direction, 4-way or 8-way                              |
 | **Optical sensor**  | mice                    | DPI stages, polling rate, lift-off, angle snapping          |
-| **Rotary encoder**  | a device with a knob    | Clockwise, counter-clockwise, press; detents per action     |
+| **Rotary encoder**  | a device with a knob    | Clockwise, counter-clockwise; detents per action            |
 | **Analog axis**     | flight sticks           | Output, curve, centre deadzone, invert                      |
 
 Which of these a device actually offers depends on its firmware: see

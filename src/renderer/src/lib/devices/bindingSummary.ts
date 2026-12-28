@@ -123,7 +123,6 @@ const FORMAT: Formatters = {
         const cw = ix.action(b.cw)
         return {
             text: `${cw.label} / ${ix.action(b.ccw).label}`,
-            sub: `press · ${ix.action(b.press).label}`,
             cat: cw.cat,
         }
     },

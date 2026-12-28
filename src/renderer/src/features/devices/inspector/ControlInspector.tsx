@@ -458,7 +458,6 @@ const ENCODER: Partial<Record<SectionId, View<'encoder'>>> = {
         <InSection label="Rotation">
             <Slot ctx={x} field="cw" slot="Clockwise" />
             <Slot ctx={x} field="ccw" slot="Counter-CW" />
-            <Slot ctx={x} field="press" slot="Press" />
         </InSection>
     ),
     feel: (x) => (
