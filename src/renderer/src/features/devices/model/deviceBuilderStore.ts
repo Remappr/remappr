@@ -93,9 +93,9 @@ const useDeviceBuilderStore = create<DeviceBuilderState>()((set, get) => ({
     firmware: { targets: [], settings: null, features: [], pins: {} },
 
     start: (layout, origin, firmware) => {
-        // The variant filter and open settings group are the builder's; a
-        // design starts on All with its Device group open.
-        useBuilderStore.setState({ activeVariant: '', settingsGroup: 'device' })
+        // The variant filter and the step are the builder's; a design starts
+        // on All, in Layout.
+        useBuilderStore.setState({ activeVariant: '', step: 'layout' })
         set({
             layout,
             origin,

@@ -1,5 +1,10 @@
 // pattern-check: skip — unit tests for the delivery flow over a fake store
+import { HOST_API } from './hostModules'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// This app's host API, and the next one: a bump must not need new fixtures.
+const OURS = `^${HOST_API}`
+const NEWER = `^${HOST_API + 1}`
 
 interface Row {
     version: string
@@ -18,10 +23,10 @@ const cloud = vi.hoisted(() => ({
     channel: 'stable' as 'stable' | 'beta',
 }))
 
-/** One stable package for host API 1 (or none). */
+/** One stable package for this host API (or none). */
 function publish(version: string | null, changelog = ''): void {
     cloud.rows = version
-        ? [{ version, host_api: '^1', changelog, channel: 'stable' }]
+        ? [{ version, host_api: OURS, changelog, channel: 'stable' }]
         : []
 }
 
@@ -94,7 +99,7 @@ function fakeStore(
 }
 
 const reply = (version: string, licensee = 'u1'): unknown => ({
-    manifest: JSON.stringify({ version, hostApi: '^1', licensee }),
+    manifest: JSON.stringify({ version, hostApi: OURS, licensee }),
     signature: 'sig',
     kid: 'k',
     files: {},
@@ -121,7 +126,7 @@ describe('ensureBuilderPackage', () => {
         expect(
             await ensureBuilderPackage(
                 fakeStore([
-                    { version: '1.0.0', hostApi: '^1', licensee: 'u1' },
+                    { version: '1.0.0', hostApi: OURS, licensee: 'u1' },
                 ]),
             ),
         ).toBe('1.0.0')
@@ -147,7 +152,7 @@ describe('ensureBuilderPackage', () => {
         await expect(
             ensureBuilderPackage(
                 fakeStore([
-                    { version: '9.0.0', hostApi: '^2', licensee: 'u1' },
+                    { version: '9.0.0', hostApi: NEWER, licensee: 'u1' },
                 ]),
             ),
         ).rejects.toThrow()
@@ -161,7 +166,7 @@ describe('ensureBuilderPackage', () => {
         expect(
             await ensureBuilderPackage(
                 fakeStore([
-                    { version: '1.0.0', hostApi: '^1', licensee: 'u1' },
+                    { version: '1.0.0', hostApi: OURS, licensee: 'u1' },
                 ]),
             ),
         ).toBe('1.0.0')
@@ -172,7 +177,7 @@ describe('ensureBuilderPackage', () => {
 
     it('once paid, a free-stage copy no longer counts', async () => {
         cloud.free = false
-        const freeCopy = { version: '1.0.0', hostApi: '^1', licensee: 'free' }
+        const freeCopy = { version: '1.0.0', hostApi: OURS, licensee: 'free' }
         setOnline(false)
         await expect(
             ensureBuilderPackage(fakeStore([freeCopy])),
@@ -211,13 +216,13 @@ describe('ensureBuilderPackage', () => {
         cloud.rows = [
             {
                 version: '1.2.0',
-                host_api: '^1',
+                host_api: OURS,
                 changelog: '',
                 channel: 'stable',
             },
             {
                 version: '1.3.0',
-                host_api: '^1',
+                host_api: OURS,
                 changelog: '',
                 channel: 'beta',
             },
@@ -243,19 +248,19 @@ describe('ensureBuilderPackage', () => {
         cloud.rows = [
             {
                 version: '1.0.0',
-                host_api: '^1',
+                host_api: OURS,
                 changelog: '',
                 channel: 'stable',
             },
             {
                 version: '2.0.0',
-                host_api: '^2',
+                host_api: NEWER,
                 changelog: '',
                 channel: 'stable',
             },
         ]
         const store = fakeStore([
-            { version: '1.0.0', hostApi: '^1', licensee: 'u1' },
+            { version: '1.0.0', hostApi: OURS, licensee: 'u1' },
         ])
         expect(await ensureBuilderPackage(store)).toBe('1.0.0')
         expect(cloud.invoked).toBe(0)

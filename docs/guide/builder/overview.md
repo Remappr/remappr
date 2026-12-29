@@ -1,4 +1,4 @@
-# Builder overview & toolbar
+# Builder overview
 
 The Builder is a full-screen, canvas-based tool for designing a keyboard from
 scratch — its physical layout, electrical matrix, controller, lighting, layers
@@ -42,8 +42,7 @@ The starting points in step 1:
 
 A preset, KLE layout, config or saved build carries on at step 2. **×** keeps
 whatever is on the canvas — on a first visit, a 4×6-per-half split (42 keys) to
-try things on. The **Presets**, **Import KLE** and **Make grid** buttons in the
-left panel open the same dialogs any time.
+try things on. The design's menu opens the same dialogs any time.
 
 ### Empty-board start {#empty-board-start}
 
@@ -62,135 +61,100 @@ as the layout changes.
 
 ### The tour
 
-The first time, a seven-step tour walks through the builder: **Welcome**,
-**Start your board**, **Place & arrange keys**, **Layers**, **Wire the matrix**,
-**Inspect & bind**, **Export & build**. **Skip** ends it; **Replay builder tour**
-(**?** in the toolbar) runs it again.
+The first time, a short tour walks through the builder: **Welcome**, **Your
+design**, **Four steps**, **Add parts**, **Place & arrange**, **Layers** and
+**Export & build**. **Skip** ends it; **⋯ › Replay the tour** runs it again.
 
 ## The layout
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│  Toolbar                                                       │
-├───────────────┬──────────────────────────────┬────────────────┤
-│  Left panel   │   Layout variants · tools    │   Inspector     │
-│  • Filter     │                              │  Place /        │
-│  • Layers     │          Canvas              │  Settings /     │
-│  • Build from │      (pan / zoom keys)       │  Wiring         │
-│  • Board …    │   status · steps bar         │  — or JSON —    │
-└───────────────┴──────────────────────────────┴────────────────┘
+│  Design ▾   ↶ ↷   Layout · Wiring · Pins · Firmware   🔍 ⋯ …  │
+├──────────────────────────────────────────────────────────────┤
+│ ┌─────────┐          layers · variants         ┌───────────┐ │
+│ │ the     │                                    │ what is   │ │
+│ │ step's  │              Canvas                │ selected  │ │
+│ │ panel   │                                    └───────────┘ │
+│ └─────────┘                                    snap · zoom   │
+└──────────────────────────────────────────────────────────────┘
 ```
 
-## Toolbar reference
+The canvas fills the window and the panels float over it. The board rests in the
+space between them, so opening a panel never covers or moves it.
 
-Left to right: navigation and the board summary (`4×6 per half · 42 keys`) on
-the left, the canvas tools in the middle, and the panels, library and hand-offs
-on the right. The exact tooltip of each button:
+## The header {#toolbar-reference}
 
-| Button                | Tooltip                                                              | Does                                                                                             |
-| --------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ←                     | **Back**                                                             | Leave the builder.                                                                               |
-| ▭                     | **Hide panel** / **Show panel**                                      | Collapse/expand the left panel.                                                                  |
-| Search field          | **Search the builder**                                               | Opens the [search palette](#search) (`/`).                                                       |
-| Snap modes            | **Snap to the ⅛U grid** / **Snap to rows & columns** / **Free form** | Placement mode — see [Snapping](/guide/builder/layout#snapping).                                 |
-| 🧲                    | **Snapping on** / **Snapping off**                                   | Toggle snapping while dragging.                                                                  |
-| **Keys \| Wiring**    | **View**                                                             | Switch to the [Wiring view](/guide/builder/layout#wire-the-matrix) and back; the choice is kept. |
-| ↶                     | **Undo**                                                             | Undo the last edit.                                                                              |
-| ↷                     | **Redo**                                                             | Redo.                                                                                            |
-| `{ }`                 | **Edit config JSON**                                                 | Swap the inspector for the live JSON editor.                                                     |
-| ▤                     | **Keyboard library**                                                 | Open saved boards.                                                                               |
-| ?                     | **Replay builder tour**                                              | Re-run the guided coachmark tour.                                                                |
-| ⚙                     | **Settings**                                                         | App settings.                                                                                    |
-| ⤓                     | **Save to library**                                                  | Save the current board to your [library](#keyboard-library).                                     |
-| **Editor →**          | **Editor**                                                           | Hand off to the [keymap editor](/guide/editor) on a demo device.                                 |
-| **Export & build 🚀** |                                                                      | Open the [export modal](/guide/builder/export-build-flash).                                      |
+| Control               | Does                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------- |
+| ← **Back**            | Leave the builder.                                                                                |
+| **The design's name** | A menu for the design as a whole, below. Under the name: its size, e.g. `4×6 per half · 42 keys`. |
+| **Undo** / **Redo**   | Every edit can be undone.                                                                         |
+| **The steps**         | [Layout, Wiring, Pins and Firmware](#steps-bar).                                                  |
+| 🔍 **Search** (`/`)   | Opens the [search palette](#search).                                                              |
+| **⋯ More**            | **Hide the left panel**, **Settings**, **Replay the tour**.                                       |
+| **Open in editor**    | Hand off to the [keymap editor](/guide/editor) on a demo device.                                  |
+| **Export & build**    | Open the [export modal](/guide/builder/export-build-flash).                                       |
 
-The zoom control sits in the canvas's top-right corner, the same one the
-[keymap editor](/guide/editor) shows: **Zoom out**, the zoom as a percentage
-(`100%` = fitted), **Zoom in** and **Reset view**.
+The design's menu holds **Name and details…** (name, author, USB ids), **Save to
+library**, **Open the library…**, **New design…**, the ways to
+[replace the layout](/guide/builder/layout#create-the-geometry), **Add a layout
+variant** and **Edit as JSON**.
 
-### Steps bar {#steps-bar}
+The zoom control sits in the canvas's bottom-right corner: **Zoom out**, the zoom
+as a percentage (`100%` = fitted between the panels), **Zoom in** and **Reset
+view**. In the Layout step the [snapping](/guide/builder/layout#snapping) menu is
+in front of it.
 
-Along the bottom of the board, five steps show how far the design is:
-**1 Layout › 2 Wiring › 3 Pins › 4 Firmware › 5 Export**. A ✓ marks a step with
-nothing left; otherwise a live count says what is left (**3 clashes**, **10 missing**,
-**2 notes**, **1 to fix**), in red when something is wrong.
+### The steps {#steps-bar}
 
-Click a step to see what is left. Each one has a button that goes to where it
-is fixed — **Show keys**, **Show wiring**, **Show pins**, **Show readiness** —
-and, when there is one, the one-click fix: **Fix with Auto** for clashing
-keys, **Suggest free pins** for pins not set yet. **5 Export** opens
-the [export](/guide/builder/export-build-flash) straight away.
+A design has four steps, and each brings its own panel on the left. A ✓ marks a
+step with nothing left to do; otherwise a number says how many things are, in red
+when something is wrong. Hover a step to read them.
 
-| Step         | Counts                                                                       |
-| ------------ | ---------------------------------------------------------------------------- |
-| **Layout**   | `empty` while a blank board has no layout yet.                               |
-| **Wiring**   | Keys sharing a row and column with another key.                              |
-| **Pins**     | Row/column pins not set, or not on the controller / used twice.              |
-| **Firmware** | The [readiness](/guide/builder/export-build-flash#readiness) of each target. |
+| Step         | Left panel                                                                  | The number counts                                                            |
+| ------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| **Layout**   | The [parts tray](/guide/builder/layout#parts).                              | `!` while a blank board has no layout yet.                                   |
+| **Wiring**   | The [matrix](/guide/builder/layout#wire-the-matrix) and how it is assigned. | Keys sharing a row and column with another key.                              |
+| **Pins**     | The controller; its [pinout](/guide/builder/layout#pins) on the right.      | Pins not set, or not on the controller / used twice.                         |
+| **Firmware** | Targets, options, lighting, behavior and readiness.                         | The [readiness](/guide/builder/export-build-flash#readiness) of each target. |
 
-### Status bar
+The panel's **Hide this panel** button gives the board its space; a button with
+the panel's name brings it back.
 
-Just above the steps:
+### Selection actions {#selection-toolbar}
 
-- `12 selected` — when keys are selected.
-- `Drag to marquee · Space/middle-drag to pan · scroll to zoom` — when nothing
-  is selected.
-- The current snap mode: `snap ⅛U`, `snap rows & columns`, `snap off` or
-  `free-form`.
-
-In the Wiring view it becomes the [wiring status](/guide/builder/layout#wiring-status).
-The board summary — `4×12 · 48 keys` (rows × cols), or `4×6 per half · 42 keys`
-for a split — sits next to the **Builder** title in the toolbar.
-
-### Selection toolbar {#selection-toolbar}
-
-Select keys and a toolbar appears under them, at any zoom:
+What you select opens on the right, with what can be done to it along the bottom:
 
 | Button                                   | Does                                                                                                                                                  |
 | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Align ▾**                              | Line them up on **Left edges**, **Centres**, **Right edges**, **Top edges**, **Middles** or **Bottom edges**. Two or more keys.                       |
+| **Align**                                | Line them up on **Left edges**, **Centres**, **Right edges**, **Top edges**, **Middles** or **Bottom edges**. Two or more keys.                       |
 | **Space evenly**                         | Equal gaps along the direction they spread most; the first and last key stay put. Three or more keys.                                                 |
-| **Same row**                             | Wire them all to one matrix row.                                                                                                                      |
-| **Number columns**                       | Number their matrix columns left to right.                                                                                                            |
 | **Mirror to right half** / **left half** | On a split board, copy them to the other half (rotation mirrored; spots already taken are skipped). Otherwise **Flip** turns them over in place. `M`. |
-| **Rotate**                               | Turn them 15° about their centre; **Shift**-click turns back. `R` / `Shift + R`.                                                                      |
+| **Rotate**                               | Turn them 15° about their centre. `R`; `Shift + R` turns back.                                                                                        |
 | **Duplicate**                            | Copy them. `Ctrl/Cmd + D`.                                                                                                                            |
+| **Delete**                               | Take them off the board. `Delete` / `Backspace`.                                                                                                      |
 
 ### Search {#search}
 
-- **`/`** or the search field in the toolbar opens _"Search parts, settings,
-  actions and keys"_: settings (with on/off switches for firmware options and
-  feature cards), builder actions, parts and the keys on the board. Picking a
-  setting opens its group and flashes it.
-- **Filter settings** at the top of the left panel narrows the settings groups
-  to what matches.
+- **`/`** or the search button in the header opens _"Search parts, settings,
+  actions and keys"_: settings, builder actions, parts to add, and the keys and
+  parts on the board. Picking a setting goes to its step and flashes it.
 - **`Ctrl/Cmd + F`** — **Find on the board**: _"Find on every layer"_ lights
   up the keys whose binding matches, with previous / next match.
 
 ### Layout variants
 
-The bar floating at the top of the canvas (**LAYOUT · All · + Variant**) holds
-the board's physical-layout variants — alternative key sets on one PCB, such as a
-split spacebar vs a 2u one. **+ Variant** adds one; picking a variant dims the keys
-that belong to the others; double-click a name to rename it, **×** to delete it;
-**All** clears the filter. Tag keys into a variant from the inspector's
+A board can have physical-layout variants — alternative key sets on one PCB, such
+as a split spacebar vs a 2u one. **Add a layout variant** in the design's menu adds
+the first; from then on a bar beside the layers (**LAYOUT · All · …**) switches
+between them. Picking a variant dims the keys that belong to the others;
+double-click a name to rename it, **×** to delete it; **All** clears the filter. Tag
+keys into a variant from the inspector's
 [Layout variant](/guide/builder/inspector#layout-variant) field.
-
-## Left panel sections
-
-| Section                                                            | What it holds                                                                                                                                                                                                                                                             |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Layers**                                                         | The layer list (add / duplicate / delete / rename). See [Layers & bindings](/guide/builder/layers-and-bindings).                                                                                                                                                          |
-| **Build from**                                                     | Create geometry: **Presets**, **Import KLE**, **Make grid**, **Add key**. See [Building the layout](/guide/builder/layout).                                                                                                                                               |
-| **Board**, **Firmware**, **Lighting**, **Behavior**, **Readiness** | The settings, one group open at a time: name, USB ids, controller, matrix, firmware targets and [per-firmware tabs](/guide/builder/identity-and-hardware#firmware-tabs), lighting, timing and behaviors. See [Identity & hardware](/guide/builder/identity-and-hardware). |
-
-A reminder under the sections notes: _"Geometry & matrix are shared across all
-layers."_ — only bindings differ per layer.
 
 ## Edit config JSON
 
-**Edit config JSON** (`{ }`) swaps the inspector for the config itself — _"Config
+**Edit as JSON** in the design's menu docks the config itself on the right — _"Config
 JSON · Schema-checked · autocomplete · live-updates"_:
 
 ![The Config JSON panel docked on the right, with the Valid · matches schema · applied live status](/images/builder/json.webp)
@@ -205,9 +169,9 @@ JSON · Schema-checked · autocomplete · live-updates"_:
 
 ## Keyboard library
 
-**Keyboard library** (▤) lists the boards saved on this machine — _"Saved boards
-on this machine"_. **Save current board** (or **Save to library** ⤓ in the
-toolbar) adds the one on the canvas; pick a saved board to reopen it.
+**Open the library…** in the design's menu lists the boards saved on this machine —
+_"Saved boards on this machine"_. **Save current board** (or **Save to library** in the
+same menu) adds the one on the canvas; pick a saved board to reopen it.
 
 ![The Keyboard library dialog, empty: Save current board](/images/builder/library.webp)
 

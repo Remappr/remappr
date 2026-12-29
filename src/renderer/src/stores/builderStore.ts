@@ -27,8 +27,21 @@ export interface PaintBrush {
 
 export type BuilderDocKind = 'keymap' | 'device'
 
-/** The inspector's tab: where it sits, what it does, how it is wired. */
-export type InspectorTab = 'place' | 'settings' | 'wiring'
+/** The design step on show. Each has its own left panel; Wiring and Pins draw
+ *  the matrix over the board. */
+export type BuilderStep = 'layout' | 'wiring' | 'pins' | 'firmware'
+
+/** The step a setting (its `data-setting` anchor, else its group) sits in;
+ *  what is not listed is a firmware setting. */
+const SETTING_STEP: Readonly<Record<string, BuilderStep>> = {
+    identity: 'layout',
+    shell: 'layout',
+    device: 'layout',
+    matrix: 'wiring',
+    split: 'wiring',
+    controller: 'pins',
+    pins: 'pins',
+}
 
 // Pattern check: no GoF pattern (-) — rejected — additive plain data types +
 // zustand state for the picker-open target; discriminated slot string, no abstraction.
@@ -93,11 +106,11 @@ interface BuilderState {
     activeLayer: number
     /** Active physical-layout variant id ('' = show all / common keys). */
     activeVariant: string
-    /** Whether the matrix-wiring overlay is shown on the canvas. */
-    /** Wiring view on (kept across opens, so the choice is remembered). */
-    matrixView: boolean
-    inspectorTab: InspectorTab
-    /** The open settings group in the left panel (one at a time). */
+    step: BuilderStep
+    /** The board's own details (name, USB ids) are open on the right; a
+     *  selection takes their place. */
+    detailsOpen: boolean
+    /** The open settings group in the Firmware step (one at a time). */
     settingsGroup: string | null
     /** A setting to bring into view (its `data-setting` anchor), set by search;
      *  the settings form scrolls to it and clears it. */
@@ -111,7 +124,7 @@ interface BuilderState {
     /** The key list of a board started blank: while the board still has it,
      *  the canvas shows the empty-board start instead. */
     blankKeys: CanonGeometry[] | null
-    /** Whether the left tools panel (layers / build-from / identity) is shown. */
+    /** Whether the step's left panel (the parts tray in Layout) is shown. */
     leftOpen: boolean
     /** Whether the right dock shows the JSON config editor instead of the inspector. */
     jsonOpen: boolean
@@ -149,12 +162,12 @@ interface BuilderState {
     selectPart: (id: string | null) => void
     setActiveLayer: (index: number) => void
     setActiveVariant: (id: string) => void
-    toggleMatrixView: () => void
-    setMatrixView: (on: boolean) => void
-    setInspectorTab: (tab: InspectorTab) => void
+    setStep: (step: BuilderStep) => void
+    /** Show the board's details, in the Layout step with nothing selected. */
+    openDetails: () => void
     setSettingsGroup: (group: string | null) => void
-    /** Open `group` (and a firmware tab), show the left panel and bring the
-     *  `anchor` setting into view. */
+    /** Go to the step that holds `group` (and a firmware tab), show its panel
+     *  and bring the `anchor` setting into view. */
     focusSetting: (group: string, anchor?: string, firmwareTab?: string) => void
     clearSettingsFocus: () => void
     setFirmwareTab: (tab: string) => void
@@ -200,9 +213,9 @@ const useBuilderStore = create<BuilderState>()(
         selectedPart: null,
         activeLayer: 0,
         activeVariant: '',
-        matrixView: false,
-        inspectorTab: 'settings',
-        settingsGroup: 'board',
+        step: 'layout',
+        detailsOpen: false,
+        settingsGroup: 'firmware',
         settingsFocus: null,
         firmwareTab: null,
         paint: null,
@@ -235,6 +248,8 @@ const useBuilderStore = create<BuilderState>()(
                           selectedPart: null,
                           activeLayer: 0,
                           activeVariant: '',
+                          step: 'layout',
+                          detailsOpen: false,
                           jsonOpen: false,
                           view: DEFAULT_VIEW,
                           past: [],
@@ -254,35 +269,54 @@ const useBuilderStore = create<BuilderState>()(
         setSelection: (selection) =>
             set(
                 selection.size
-                    ? { selection, selectedPart: null }
+                    ? { selection, selectedPart: null, detailsOpen: false }
                     : { selection },
             ),
         clearSelection: () =>
-            set({ selection: new Set<number>(), selectedPart: null }),
+            set({
+                selection: new Set<number>(),
+                selectedPart: null,
+                detailsOpen: false,
+            }),
         selectPart: (selectedPart) =>
             set(
                 selectedPart
-                    ? { selectedPart, selection: new Set<number>() }
+                    ? {
+                          selectedPart,
+                          selection: new Set<number>(),
+                          detailsOpen: false,
+                      }
                     : { selectedPart },
             ),
         setActiveLayer: (activeLayer) => set({ activeLayer }),
         setActiveVariant: (activeVariant) => set({ activeVariant }),
-        toggleMatrixView: () => set((s) => ({ matrixView: !s.matrixView })),
-        // The Wiring view opens the inspector on its Wiring tab, and back.
-        setMatrixView: (matrixView) =>
+        // Leaving a step puts its paint brush down.
+        setStep: (step) => set({ step, detailsOpen: false, paint: null }),
+        openDetails: () =>
             set({
-                matrixView,
-                inspectorTab: matrixView ? 'wiring' : 'settings',
+                step: 'layout',
+                selection: new Set<number>(),
+                selectedPart: null,
+                detailsOpen: true,
             }),
-        setInspectorTab: (inspectorTab) => set({ inspectorTab }),
         setSettingsGroup: (settingsGroup) => set({ settingsGroup }),
-        focusSetting: (group, anchor, firmwareTab) =>
+        focusSetting: (group, anchor, firmwareTab) => {
+            // A keyboard's name and USB ids are in its details, on the right.
+            if (anchor === 'identity' && get().docKind === 'keymap')
+                get().openDetails()
+            else
+                get().setStep(
+                    SETTING_STEP[anchor ?? ''] ??
+                        SETTING_STEP[group] ??
+                        'firmware',
+                )
             set((s) => ({
                 settingsGroup: group,
                 settingsFocus: anchor ?? null,
                 firmwareTab: firmwareTab ?? s.firmwareTab,
                 leftOpen: true,
-            })),
+            }))
+        },
         clearSettingsFocus: () => set({ settingsFocus: null }),
         setFirmwareTab: (firmwareTab) => set({ firmwareTab }),
         setPaint: (paint) => set({ paint }),

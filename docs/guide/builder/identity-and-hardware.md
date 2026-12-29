@@ -1,14 +1,18 @@
 # Identity & hardware
 
-The settings in the left panel hold everything about the board that is not its
-layout or bindings — name, USB identity, firmware targets, controller, matrix,
-lighting and firmware config. These fields turn a keymap into a _flashable_
-project. They sit in five groups, one open at a time: **Board**, **Firmware**,
-**Lighting**, **Behavior** and **Readiness**; **Filter settings** at the top
-narrows them, and [search](/guide/builder/overview#search) (`/`) jumps to any
-one. Sections appear/disappear based on the firmware targets you select.
+These settings hold everything about the board that is not its layout or bindings —
+name, USB identity, firmware targets, controller, matrix, lighting and firmware
+config. They turn a keymap into a _flashable_ project, and each sits where it is used:
 
-![The top of the Board group: Identity and USB identifiers](/images/builder/identity.webp){width=300}
+| Where                                     | Settings                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------ |
+| The design's menu › **Name and details…** | [Identity](#identity) and [USB identifiers](#usb-identifiers).                 |
+| The **Wiring** step                       | [Matrix](#matrix).                                                             |
+| The **Pins** step                         | [Controller](#controller) and the pins.                                        |
+| The **Firmware** step                     | Targets & options, Lighting, Behavior and Readiness, one group open at a time. |
+
+[Search](/guide/builder/overview#search) (`/`) jumps to any one. Sections
+appear/disappear based on the firmware targets you select.
 
 Every field below is labelled exactly as it appears in the panel, with the
 config key it writes.
@@ -69,7 +73,7 @@ driver for one). _"Each card sets the
 right options for"_ every firmware you picked; the picks are saved in
 `keyboard.features` (a device keeps them with its design). They are step 3 of a
 [new design](/guide/builder/overview#starting-a-board), and **Pick…** /
-**Change…** in the Firmware group opens them later.
+**Change…** in the Firmware step opens them later.
 
 ::: tip
 Turning off **Edit live from the app** also turns off the firmware's live-edit
@@ -78,7 +82,7 @@ support (for ZMK, ZMK Studio), on purpose.
 
 ## Firmware tabs {#firmware-tabs}
 
-Under the targets, the **Firmware** group has one tab per firmware you picked
+Under the targets there is one tab per firmware you picked
 (e.g. **ZMK** · **Remappr**). Each tab lists that firmware's own switches, with
 the exact line it writes under the name (e.g. `CONFIG_ZMK_BLE=y`):
 
@@ -112,24 +116,18 @@ Writes `keyboard.controller`. Fields shown depend on the targets:
 
 ## Matrix
 
-The board-level matrix descriptor (`keyboard.matrix`) plus pin labels
-(`keyboard.pins`):
+The board-level matrix descriptor (`keyboard.matrix`), in the Wiring step:
 
-| Control             | Writes                    | Options                                                   |
-| ------------------- | ------------------------- | --------------------------------------------------------- |
-| **Diode direction** | `matrix.diodeDirection`   | `COL2ROW` / `ROW2COL`                                     |
-| **Scan mode**       | `matrix.mode`             | Matrix (row × col) / Direct (1 GPIO/key)                  |
-| **Pin mapping**     | `pins.rows` / `pins.cols` | `row pins` / `col pins`                                   |
-| **Auto**            | per-key `matrix`          | _"Auto assigns each key's row/column from its position."_ |
+| Control        | Writes                  | Options                       |
+| -------------- | ----------------------- | ----------------------------- |
+| **Diodes**     | `matrix.diodeDirection` | Column to row / Row to column |
+| **Scan**       | `matrix.mode`           | Matrix / One pin per key      |
+| **Two halves** | `keyboard.split`        | A split board, in two pieces  |
 
-The display reads e.g. `4 × 6 · rows × columns per half · 42 keys` (`· wired`
-when keys have matrix positions). Per-key wiring is in the [inspector](/guide/builder/inspector#matrix-wiring-row-column).
-
-## Capabilities
-
-| Toggle                | Writes           |
-| --------------------- | ---------------- |
-| **Split / two-piece** | `keyboard.split` |
+How rows and columns are given out is in
+[Wire the matrix](/guide/builder/layout#wire-the-matrix), per-key wiring in the
+[inspector](/guide/builder/inspector#matrix-wiring-row-column). The Pins step also
+takes the row and column pins as two lists (`pins.rows` / `pins.cols`).
 
 ## Lighting
 
