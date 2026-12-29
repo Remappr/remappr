@@ -24,17 +24,12 @@ itself) and **Check**. Afterwards the same panel sits in the **Controller &
 pins** group, the firmware's own settings (pointer, power, radio) in
 **Firmware**.
 
-The header reads **Builder** with the form and the number of controls, e.g.
-_"Gamepad layout · 16 controls"_.
-
-| Button              | Does                                                                                                                       |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| **New design**      | Start over from a stock layout.                                                                                            |
-| **Undo / Redo**     | Every change can be undone.                                                                                                |
-| **Layout JSON**     | The layout as JSON. See [Layout JSON](#layout-json).                                                                       |
-| **Library**         | Designs saved on this machine.                                                                                             |
-| **Save to library** | Keep this design: _"Saved "My gamepad" to your library"_.                                                                  |
-| **Editor**          | Open the design in the [device editor](/guide/devices/device-editor) as a session-only demo device, to try bindings on it. |
+The header has the design's name with the form and the number of controls under it,
+e.g. _"Gamepad layout · 16 controls"_. The name opens the design's menu: **Save to
+library**, **Open the library…**, **New design…**, **Add a layout variant** and **Edit
+as JSON** (see [Layout JSON](#layout-json)). **Open in editor** opens the design in the
+[device editor](/guide/devices/device-editor) as a session-only demo device, to try
+bindings on it.
 
 ## Placing controls
 
@@ -51,28 +46,25 @@ Controls are placed in key units (1U = 19.05 mm), like keyboard keys.
 | **Ctrl/⌘ + D**       | Copy it (new designs).                     |
 | **Esc**              | Deselect.                                  |
 
-### Toolbar, steps and search
+### Steps, actions and search
 
-Like a keyboard, a selected control gets the
-[selection toolbar](/guide/builder/overview#selection-toolbar) under it:
-**Mirror to right side** / **left side** (a copy on the other side of the
-device's centre line, rotation mirrored — greyed out when a control already sits
-there or it is on the line), **Rotate** and **Duplicate**. Copies are named
-_"… copy"_ and lose the printed marking. Re-drawing a connected device offers
-only **Rotate**.
+A device has three of the keyboard's [steps](/guide/builder/overview#steps-bar):
+**Layout** flags controls that cover most of another one shown with them, **Pins** (new
+designs only) counts the pins still to set, and **Firmware** asks for a target.
 
-The [steps bar](/guide/builder/overview#steps-bar) reads **1 Layout › 2
-Firmware › 3 Editor** (**3 Apply** when re-drawing): Layout flags controls that
-cover most of another one shown with them, Firmware asks for a target, and the
-last step opens the editor or applies the drawing.
+A selected control opens on the right, with
+[what can be done to it](/guide/builder/overview#selection-toolbar) along the bottom:
+**Mirror to right side** / **left side** (a copy on the other side of the device's
+centre line, rotation mirrored — greyed out when a control already sits there or it is
+on the line), **Rotate**, **Duplicate** and **Delete**. Copies are named _"… copy"_ and
+lose the printed marking. Re-drawing a connected device offers only **Rotate**.
 
-**/** or the search field finds controls to add, the **Device** and
-**Firmware** settings (each firmware target as a switch), the toolbar's actions
-and the selected control's edits, and every control by name.
+**/** or the search button finds controls to add, the device's and its firmware's
+settings, the header's actions and the selected control's edits, and every control by name.
 
-### The Layout panel
+### The Device panel
 
-With nothing selected, the right panel shows the whole device: the number of
+In the Layout step the left panel shows the whole device: its name, the number of
 controls, the footprint, and the **shell parameters** that shape the body.
 
 | Form             | Shell parameters                        |
@@ -98,15 +90,14 @@ Select a control to edit it:
   paddles.
 - **Callout**: which side its callout goes in the device editor (**Auto**,
   **Left**, **Right**), and its **Name**.
-- **Remove control** (new designs only).
 
 ### Layout variants
 
 A new design can have more than one layout — say a gamepad with or without
-back paddles — in the same **LAYOUT · All · + Variant** bar as a keyboard's.
-**+ Variant** adds one, picking it dims the controls that belong to the
+back paddles. **Add a layout variant** in the design's menu adds the first, and the
+bar over the canvas switches between them: picking one dims the controls that belong to the
 others and fits the body to the ones left, and a control's **Layout variant**
-(**Place** tab) tags it into one; the default is **Common (all variants)**.
+tags it into one; the default is **Common (all variants)**.
 The first variant is the device's default (`layouts` and each control's
 `variant` in the layout JSON).
 

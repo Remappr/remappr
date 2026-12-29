@@ -13,7 +13,6 @@ import {
     useState,
     type JSX,
     type PointerEvent as ReactPointerEvent,
-    type ReactNode,
 } from 'react'
 import type { DeviceControl, DeviceModel } from '@firmware/devices/types'
 import { inVariant, variantControls } from '@firmware/devices/variants'
@@ -59,13 +58,16 @@ export interface LayoutStageProps {
     /** The layout variant on show ("" = all): the body fits its controls and
      *  the other variants' controls are dimmed. */
     variant?: string
-    /** Tools drawn under the selected control (the builder's selection
-     *  toolbar); given the control, its box in stage units and the scale. */
-    selectionTools?: (
-        c: DeviceControl,
-        box: ControlBox,
-        scale: number,
-    ) => ReactNode
+    /** Space panels floating over the stage take, px: the layout is fitted
+     *  and centred in what is left. */
+    insets?: StageInsets
+}
+
+export interface StageInsets {
+    left: number
+    right: number
+    top: number
+    bottom: number
 }
 
 export interface StageView {
@@ -75,6 +77,7 @@ export interface StageView {
 }
 
 const FIT: StageView = { zoom: 1, panX: 0, panY: 0 }
+const NO_INSETS: StageInsets = { left: 0, right: 0, top: 0, bottom: 0 }
 const Z_MIN = 0.25
 const Z_MAX = 4
 const clampZoom = (z: number): number => Math.min(Z_MAX, Math.max(Z_MIN, z))
@@ -141,7 +144,7 @@ export function LayoutStage({
     onView,
     free = false,
     variant = '',
-    selectionTools,
+    insets = NO_INSETS,
 }: LayoutStageProps): JSX.Element {
     const wrapRef = useRef<HTMLDivElement>(null)
     const size = useBoxSize(wrapRef)
@@ -153,7 +156,12 @@ export function LayoutStage({
         const fitted = shown.length ? { ...model, controls: shown } : model
         return computeLayout(fitted, { compact: true, frozen: drag?.frame })
     }, [model, variant, drag?.frame])
-    const fit = Math.max(0.3, Math.min(size.w / L.W, size.h / L.H, 1.35) * 0.96)
+    const freeW = size.w - insets.left - insets.right
+    const freeH = size.h - insets.top - insets.bottom
+    const fit = Math.max(0.3, Math.min(freeW / L.W, freeH / L.H, 1.35) * 0.96)
+    // The middle of the free space, from the stage's own middle.
+    const midX = (insets.left - insets.right) / 2
+    const midY = (insets.top - insets.bottom) / 2
     const scale = fit * view.zoom
     const spacePan = useSpaceHeld(!!onView)
     const viewRef = useRef(view)
@@ -169,8 +177,8 @@ export function LayoutStage({
             e.preventDefault()
             const v = viewRef.current
             const rect = el.getBoundingClientRect()
-            const cx = e.clientX - rect.left - rect.width / 2
-            const cy = e.clientY - rect.top - rect.height / 2
+            const cx = e.clientX - rect.left - rect.width / 2 - midX
+            const cy = e.clientY - rect.top - rect.height / 2 - midY
             const nz = clampZoom(v.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))
             if (nz === v.zoom) return
             const k = nz / v.zoom
@@ -182,7 +190,7 @@ export function LayoutStage({
         }
         el.addEventListener('wheel', onWheel, { passive: false })
         return () => el.removeEventListener('wheel', onWheel)
-    }, [onView])
+    }, [onView, midX, midY])
 
     const startPan = (e: ReactPointerEvent): void => {
         if (!onView) return
@@ -279,7 +287,7 @@ export function LayoutStage({
                 style={{
                     width: L.W,
                     height: L.H,
-                    transform: `translate(calc(-50% + ${view.panX}px), calc(-50% + ${view.panY}px)) scale(${scale})`,
+                    transform: `translate(calc(-50% + ${midX + view.panX}px), calc(-50% + ${midY + view.panY}px)) scale(${scale})`,
                 }}
             >
                 <div className="relative" style={{ width: L.W, height: L.H }}>
@@ -321,9 +329,6 @@ export function LayoutStage({
                         </div>
                     ))}
                     {sel ? <CoordBadge c={sel} box={boxOf(sel, L)} /> : null}
-                    {sel && selectionTools && !drag
-                        ? selectionTools(sel, boxOf(sel, L), scale)
-                        : null}
                     {hov ? <HoverTag c={hov} box={boxOf(hov, L)} /> : null}
                 </div>
             </div>

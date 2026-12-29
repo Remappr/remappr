@@ -7,7 +7,7 @@
 // builder's sources).
 
 /** Bumped when a module here changes in a way old packages would break on. */
-export const HOST_API = 1
+export const HOST_API = 2
 
 export const HOST_MODULES: Readonly<Record<string, () => Promise<unknown>>> = {
     '@/components/modals/ExportPanel': () =>

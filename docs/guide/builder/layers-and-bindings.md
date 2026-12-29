@@ -4,18 +4,16 @@ A keymap is a stack of **layers**, and each layer assigns a **binding** (an
 action) to every physical key. Layers share the same geometry and matrix — only
 the bindings differ.
 
-## Layers panel
+## The layer tabs
 
-![The Layers panel with base and layer_1](/images/builder/layers.webp){width=300}
+The tabs over the canvas, in the Layout step, are the layers.
 
-The **Layers** section lists every layer with its name and an `L{index}` badge.
-
-- **Click** a layer to select it — the canvas then edits that layer's bindings.
-- **Add layer** — appends a layer (`layer_1`, `layer_2`…; bindings start
+- **Click** a tab to select it — the canvas then shows and edits that layer's bindings.
+- **+** — appends a layer (`layer_1`, `layer_2`…; bindings start
   transparent / pass-through — every key shows ▽).
-- **Hover** a layer to peek at it on the canvas without switching.
-- The per-layer **⋮** menu has **Rename**, **Duplicate**, **Delete** (Delete is
-  disabled when only one layer remains). Double-click a name to rename inline.
+- The arrow on the open tab, or a right-click on any, has **Rename**, **Duplicate**
+  and **Delete** (disabled when only one layer remains). Double-click a name to
+  rename inline.
 
 Layer order matters: a `transparent` binding falls through to the layer **below**,
 and bindings reference layers **by name** (a layer-tap targets `"raise"`, not an
@@ -78,7 +76,7 @@ The complete catalog — every action, its fields, and firmware support — is i
 
 ## Encoders & sliders
 
-A key tagged **Encoder** is a knob: its turns live in an encoder slot linked to
+A **Knob** is a key too: its turns live in an encoder slot linked to
 the key (`keyboard.encoders[i].key`), its press is the key's own binding. A
 **Slider** carries a level (volume, backlight…) or up / down keys per layer
 (`sliderBindings`). You assign these from the
@@ -99,7 +97,7 @@ down. In the config they live on the layer:
 ## It is all one config
 
 Whatever you assign is written into the same
-[JSON config](/reference/config/keymap-format) the **Edit JSON** panel shows — so
+[JSON config](/reference/config/keymap-format) **Edit as JSON** shows — so
 you can build visually and read the JSON back, or paste a whole layer of bindings
 and watch the canvas update.
 

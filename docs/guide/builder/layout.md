@@ -7,21 +7,21 @@ firmware export and both live under `keyboard` in the
 
 ## Create the geometry
 
-The left panel's **Build from** section has four entry points. The
+The menu under the design's name has a **Replace the layout** group. The
 [New design](/guide/builder/overview#starting-a-board) dialog offers the same
-starting points, plus **Import config** and **Load from saved builds**; **Start
-blank** there opens the [empty-board start](/guide/builder/overview#empty-board-start),
-which can also draw a split grid with thumb keys.
+starting points, plus **Load from saved builds**; **Start blank** there opens the
+[empty-board start](/guide/builder/overview#empty-board-start), which can also draw a
+split grid with thumb keys.
 
-| Tool           | Dialog                                                      | What it does                                                         |
-| -------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| **Presets**    | _"Start from a preset — replaces the current board layout"_ | Pick a known layout (Corne, ortho, 60%, numpad, macropad…).          |
-| **Import KLE** | _"Import from KLE — keyboard-layout-editor.com raw data"_   | Paste the **Raw data** from KLE's Download menu → **Import layout**. |
-| **Make grid**  | _"Make a grid — Ortholinear rows × columns"_                | Set **Rows** / **Columns** → **Create R×C grid**.                    |
-| **Add key**    | —                                                           | Drop a single 1U key onto the canvas.                                |
+| Entry                   | Dialog                                                      | What it does                                                         |
+| ----------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------- |
+| **From a preset…**      | _"Start from a preset — replaces the current board layout"_ | Pick a known layout (Corne, ortho, 60%, numpad, macropad…).          |
+| **Paste a KLE layout…** | _"Import from KLE — keyboard-layout-editor.com raw data"_   | Paste the **Raw data** from KLE's Download menu → **Import layout**. |
+| **Draw a grid…**        | _"Make a grid — Ortholinear rows × columns"_                | Set **Rows** / **Columns** → **Create R×C grid**.                    |
+| **Import a config…**    | _"Import config"_                                           | Load a whole Remappr config.                                         |
 
-The first three **replace** the geometry (layer names kept, bindings reset to
-pass-through); **Add key** is additive.
+These **replace** the geometry (layer names kept, bindings reset to pass-through).
+Single keys come from the [parts tray](#parts).
 
 ### Presets
 
@@ -67,22 +67,18 @@ the builder."_ So after a KLE import, wire the matrix and assign bindings here.
 - `Cmd/Ctrl + D` duplicates; `Delete` / `Backspace` removes.
 - **Undo/Redo** covers every geometry edit.
 
-- **Select** keys for the [selection toolbar](/guide/builder/overview#selection-toolbar):
-  align, space evenly, same row, number columns, mirror, rotate, duplicate.
+- **Select** keys for the [selection actions](/guide/builder/overview#selection-toolbar):
+  align, space evenly, mirror, rotate, duplicate, delete.
 
 ### Snapping {#snapping}
 
-Three placement modes sit in the toolbar, with the magnet turning snapping on
-and off:
+The menu in front of the zoom control says what a drag snaps to:
 
-| Mode                       | While you drag                                                                                                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Snap to the ⅛U grid**    | Keys land on ⅛U steps.                                                                                                                                                            |
-| **Snap to rows & columns** | Keys line up with their neighbours' rows and columns; guide lines show what they snapped to. **Keep column stagger when snapping** (inspector) keeps a staggered column's offset. |
-| **Free form**              | No snapping.                                                                                                                                                                      |
-
-The status bar shows the mode: `snap ⅛U`, `snap rows & columns`, `snap off` or
-`free-form`.
+| Mode                 | While you drag                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Grid, ⅛ key**      | Keys land on ⅛U steps.                                                                                                                                                                       |
+| **Rows and columns** | Keys line up with their neighbours' rows and columns; guide lines show what they snapped to. **Keep column stagger when snapping** (a key's Wiring panel) keeps a staggered column's offset. |
+| **Off**              | No snapping.                                                                                                                                                                                 |
 
 ### What a key looks like in the config
 
@@ -107,15 +103,15 @@ A wider, rotated, matrix-wired thumb key carries the extra fields:
 }
 ```
 
-| Field      | Inspector label                 | Meaning                                                                        |
-| ---------- | ------------------------------- | ------------------------------------------------------------------------------ |
-| `x`, `y`   | X / Y                           | Position in key units (U).                                                     |
-| `w`, `h`   | Width / Height                  | Size in U (default 1).                                                         |
-| `r`        | Angle °                         | Rotation.                                                                      |
-| `rx`, `ry` | Pivot X / Pivot Y               | Rotation origin.                                                               |
-| `matrix`   | Row / Column                    | Electrical position `[row, col]`.                                              |
-| `pin`      | Direct GPIO pin                 | Per-key direct GPIO (direct-pin boards).                                       |
-| `element`  | Key / Encoder / Slider / Button | Input element type: a knob, a slider or a round button is drawn as what it is. |
+| Field      | Inspector label                | Meaning                                                                     |
+| ---------- | ------------------------------ | --------------------------------------------------------------------------- |
+| `x`, `y`   | X / Y                          | Position in key units (U).                                                  |
+| `w`, `h`   | Width / Height                 | Size in U (default 1).                                                      |
+| `r`        | Angle °                        | Rotation.                                                                   |
+| `rx`, `ry` | Pivot X / Pivot Y              | Rotation origin.                                                            |
+| `matrix`   | Row / Column                   | Electrical position `[row, col]`.                                           |
+| `pin`      | Direct GPIO pin                | Per-key direct GPIO (direct-pin boards).                                    |
+| `element`  | Key / Knob / Slider, and Round | Input element type: a knob, a slider or a round key is drawn as what it is. |
 
 The inspector edits all of these — see [Key inspector](/guide/builder/inspector).
 
@@ -125,16 +121,24 @@ Besides keys, a board can carry **parts**: a **Screen**, an **Analog stick**,
 a **D-pad** and a **Trigger**. They sit on the canvas where they really are,
 drawn as what they are (the device editor's shapes): click one to select it,
 drag it to move it, turn it with its rotate handle, resize it with its grips,
-`Delete` to remove it. Its inspector has two tabs — **Place** (name, variant,
-X / Y / Width / Height / Rotation) and **Settings**.
+`Delete` to remove it. Its panel has its settings, then its name, variant and place
+(X / Y / Width / Height / Rotation).
 
-New parts come from the **Parts tray** floating at the left of the canvas:
-**Key**, **Screen**, **Knob**, **Slider**, **Motor slider**, **Stick**,
-**D-pad**, **Trigger** and **Button**. Click one to add it in the middle of the
-view, or drag it and let go where it goes. A knob, slider and round button are
-still keys — each has a keymap position and a binding — drawn as what they are.
-The **Parts** group in the sidebar lists everything on the board that is not a
-plain key; the `/` search finds every part too.
+New parts come from the **parts tray** at the left of the canvas, in the Layout
+step: **Key**, **Knob**, **Slider**, **Stick**, **D-pad**, **Trigger** and
+**Screen**. Click one to add it in the middle of the view, or drag it: its real size
+follows the pointer, and it lands where you let go. The small parts in the tray work
+like the real ones under the pointer.
+
+A tile with a corner mark has other kinds beside it:
+
+| Tile       | Kinds                                                                   |
+| ---------- | ----------------------------------------------------------------------- |
+| **Key**    | **Key** (1u), **Round key**, **Wide key** (1.5u), **Spacebar** (6.25u). |
+| **Slider** | **Slider**, **Motor slider**.                                           |
+
+A knob, a slider and a round key are still keys — each has a keymap position and a
+binding — drawn as what they are. The `/` search finds every part on the board.
 
 A part's pins join the [Pins panel](#pins): a stick's two analog axes, a
 D-pad's four directions, a trigger's axis, a screen's pins (below). Parts are
@@ -161,7 +165,7 @@ the picture; turning the screen part on the board turns the picture with it (to
 the nearest quarter turn).
 
 A screen keeps the size its module gives it: no resize grips, and Width /
-Height are greyed. Turn on **Use my own size** (Place tab) to size it by hand,
+Height are greyed. Turn on **Use my own size** to size it by hand,
 for a bezel or a custom panel.
 
 The bus decides the pins: an I²C screen uses the controller's I²C pins (held
@@ -184,17 +188,16 @@ on a QMK screen in `keymap.c`.
 
 ## Wire the matrix {#wire-the-matrix}
 
-Firmware needs the **electrical row and column** of each key. Switch the
-toolbar's **Keys | Wiring** to **Wiring**: each row and column is drawn as a
+Firmware needs the **electrical row and column** of each key. Go to the **Wiring**
+step: each row and column is drawn as a
 line through its keys, every key shows its `row·col`, and each line ends in a
-pin chip (**Set pin** until one is set). **+** adds a row or column. The view
-stays on until you switch back, also the next time the builder opens.
+pin chip (**Set pin** until one is set). **+** adds a row or column.
 
 ![The matrix wiring view: row lines with GP pin chips on the left, column chips along the top, row.col under each key](/images/builder/matrix-wiring.webp)
 
 ### Wiring tools
 
-A bar at the top of the board:
+The step's panel gives the rows and columns out, under **Assign**:
 
 | Tool         | Does                                                                                                                          |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -208,8 +211,7 @@ staggered column follow its keys, and never gives two keys the same slot.
 
 ### Keep, clash and let follow
 
-With one key selected, the inspector's **Wiring** tab has **Keep R2 · C5 when
-moved**: the key keeps that row and column wherever it goes, and a lock shows on
+With one key selected in this step, its panel has **Keep R2 · C5 when moved**: the key keeps that row and column wherever it goes, and a lock shows on
 its cap. **Let it follow its position** hands it back to Auto.
 
 Two keys on the same row and column **clash**: both get a red outline and the
@@ -218,16 +220,13 @@ Auto place the other.
 
 ### Wiring status {#wiring-status}
 
-In the Wiring view, the strip above the [steps bar](/guide/builder/overview#steps-bar)
-counts what is **wired**, how many keys **clash**, and which pins are **missing**
-or **wrong**, with **Fix with Auto** (re-place every key in a clash) and
-**Suggest free pins** (fill every pin not set yet with one the controller has
-free).
+The top of the panel shows the matrix size and whether every position is wired. Keys
+that **share a place** are counted in red, with **Fix with Auto** to re-place them.
 
 ### Pins {#pins}
 
-In the Wiring view with nothing selected, the right panel is **Pins ·
-{controller}**. It lists every pin the design wires: the matrix rows and
+In the **Pins** step the controller is picked on the left and its pinout is on the
+right. It lists every pin the design wires: the matrix rows and
 columns (**R0**, **C0**…) and the pins its parts need — a motion sensor's chip
 select and motion line (**CS**, **MOT**), each encoder's two phases (**E0A**,
 **E0B**), an analog pin per slider key, the LED data pin (**LED**) when the
@@ -264,9 +263,8 @@ still gets pins in header order.
 
 ### Matrix settings and the config
 
-The **Board** group's **Matrix** section sets the diode direction and scan mode
-and has an **Auto** button — _"Auto assigns each key's row/column from its
-position"_:
+The Wiring step's **Circuit** settings are the diode direction, the scan mode and
+whether the board has two halves:
 
 ```json
 "keyboard": {

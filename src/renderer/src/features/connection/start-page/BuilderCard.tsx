@@ -11,7 +11,6 @@
 // page for the full-screen <Builder/>.
 import { Badge } from '@/ui/badge'
 import { ArrowRight, Lock, Ruler, Sparkles } from 'lucide-react'
-import { toast } from 'sonner'
 import { useBuilderAccess, useBuilderStage } from '@/hooks/use-premium'
 import useBuilderStore from '@/stores/builderStore'
 import { explainBuilderLock } from '@/features/builder-gate/lock'
@@ -26,12 +25,6 @@ export function BuilderCard(): JSX.Element {
         if (!access) {
             explainBuilderLock()
             return
-        }
-        if (free) {
-            toast.info(`Welcome to the builder ${stage}`, {
-                description:
-                    'Free while in alpha & beta. It becomes a premium feature (account required) once it fully supports every firmware.',
-            })
         }
         setOpen(true)
     }

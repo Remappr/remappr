@@ -1,38 +1,37 @@
 # Key inspector
 
-The right-hand **inspector** edits whatever is selected on the canvas. With one
-key selected it shows that key's element type, binding, geometry, rotation and
-matrix wiring; with several selected it shows bulk actions; with nothing
-selected it shows a hint.
+What you select on the canvas opens on the right: with one key selected, that key's
+settings; with several, what can be set for all of them. With nothing selected the
+panel is closed. What can be done to the selection — mirror, rotate, duplicate… — is
+[along its bottom](/guide/builder/overview#selection-toolbar).
 
-![One key selected: the inspector on the right with Element, Key binding, Geometry, Rotation and Matrix wiring](/images/builder/inspector.webp)
+![One key selected, with its settings on the right](/images/builder/inspector.webp)
 
-For one key the inspector has three tabs: **Place** (geometry and rotation),
-**Settings** (element type and binding) and **Wiring** (matrix row and column,
-direct pin). The [Wiring view](/guide/builder/layout#wire-the-matrix) opens it on
-**Wiring**.
+It shows what the current [step](/guide/builder/overview#steps-bar) is about: in
+**Layout** what the key is, what it does and where it sits; in **Wiring** its row,
+column and own pin.
 
-## Element type
+## Type
 
-A header reads **Element** with three tabs that set what the position _is_
-(`keyboard.keys[i].element`):
+What the position _is_ (`keyboard.keys[i].element`):
 
-| Tab         | Element          | Adds                                            |
-| ----------- | ---------------- | ----------------------------------------------- |
-| **Key**     | a normal switch  | a single binding per layer                      |
-| **Encoder** | a rotary encoder | CW / CCW / press bindings                       |
-| **Slider**  | an analog slider | a level (volume, brightness…) or up / down keys |
+| Type       | Adds                                                              |
+| ---------- | ----------------------------------------------------------------- |
+| **Key**    | A single binding per layer. **Round** draws it as a round button. |
+| **Knob**   | Turn right, turn left and press bindings.                         |
+| **Slider** | A level (volume, brightness…) or up / down keys.                  |
 
-The label above shows `Key #3` / `Encoder #3` / `Slider #3` (the index in
-`keyboard.keys`).
+The panel's title says which it is, and under it its position, row and column. A knob,
+a slider and a part also say how many pins they still need; click that to go to the
+**Pins** step.
 
 ## Binding
 
-For a **Key**, the **Key binding · {layer}** section shows the current binding as
+For a **Key**, the **What it does · {layer}** section shows the current binding as
 a cap preview with **Edit binding** and **Clear binding**. Editing opens the
 [binding picker](/guide/builder/layers-and-bindings#the-binding-picker).
 
-For an **Encoder**, **Encoder rotary · {layer}** has three slots — **Rotate ↻
+For a **Knob**, **What it does · {layer}** has three slots — **Rotate ↻
 (CW)**, **Rotate ↺ (CCW)**, **Press**.
 
 For a **Slider**, **What it does · {layer}** picks one of:
@@ -55,18 +54,14 @@ Analog input is exported as firmware guidance; the board-side wiring is added
 by hand.
 :::
 
-## Geometry (U)
+## Place
 
-Fields **X**, **Y**, **Width**, **Height**, plus quick width presets
-(**1u**, **1.25u**, **1.5u**, **1.75u**, **2u**, **2.25u**, **2.75u**,
-**6.25u**) and a **2u↕** height toggle. These map to `x`/`y`/`w`/`h`.
+In key units: **X**, **Y**, **Width**, **Height** and **Angle °** with **Reset
+angle**, plus quick widths (**1u**, **1.25u**, **1.5u**, **1.75u**, **2u**, **2.25u**,
+**2.75u**, **6.25u**) and **2u tall**. These map to `x`/`y`/`w`/`h`/`r`. A key turns
+about its middle; once turned, **Pivot X** / **Pivot Y** (→ `rx`/`ry`) appear.
 
-## Rotation
-
-**Angle °** (→ `r`) with **Reset**, fine **−5° / +5°** and step **−15° / +15°**
-buttons. When a key is rotated, **Pivot X** / **Pivot Y** (→ `rx`/`ry`) appear.
-
-## Matrix wiring · row / column {#matrix-wiring-row-column}
+## Matrix position {#matrix-wiring-row-column}
 
 Set the key's electrical position (→ `matrix: [row, col]`):
 
@@ -91,23 +86,15 @@ When the board has [layout variants](/guide/builder/overview#layout-variants),
 a **Layout variant** dropdown tags the key into one (→ `variant`); the default is
 **Common (all variants)**.
 
-## Multi-select — bulk actions
+## Several keys
 
-Select several keys (drag a marquee on empty canvas, or `Ctrl/Cmd + A`) and the
-[selection toolbar](/guide/builder/overview#selection-toolbar) appears under
-them on the board, while the inspector switches to **{n} keys selected · Bulk actions apply to all**:
+Select several keys (drag a marquee on empty canvas, or `Ctrl/Cmd + A`): the panel's
+title counts them, and its settings apply to all of them.
 
-![42 keys selected: Matrix wiring and Align & size bulk actions](/images/builder/bulk.webp)
-
-| Group             | Controls                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| **Matrix wiring** | **Set all to row** + **Apply**; **Number columns from** + **By X**                         |
-| **Align & size**  | **Left edges**, **Top edges**, **Reset to 1U**, **Auto matrix**, **Duplicate**, **Delete** |
-
-## Nothing selected
-
-Shows _"Nothing selected — click a key to edit its size, position & matrix. Drag
-on empty space to marquee-select."_
+| Step       | Controls                                                           |
+| ---------- | ------------------------------------------------------------------ |
+| **Layout** | **Reset to 1u**                                                    |
+| **Wiring** | **Set all to row** + **Apply**; **Number columns from** + **By X** |
 
 ## Next
 

@@ -1,10 +1,12 @@
 // Pattern check: no GoF pattern (-) — rejected — the editor's zoom HUD markup
 // extracted so the builder canvas shows the very same control.
 //
-// The zoom control in a canvas's top-right corner: zoom out, the live zoom
-// (100% = fitted), zoom in, reset. The keymap editor and the builder share it.
+// The zoom control in a canvas's corner: zoom out, the live zoom (100% =
+// fitted), zoom in, reset. The keymap editor and the builder share it; the
+// builder puts its snap menu in front.
 import type { PropsWithChildren } from 'react'
 import { Maximize2, Minus, Plus } from 'lucide-react'
+import { cn } from '@/lib/cn'
 
 function ZoomButton({
     label,
@@ -28,22 +30,30 @@ export function ZoomHud({
     zoom,
     onZoomBy,
     onReset,
-}: {
+    className = 'top-3 right-3',
+    children,
+}: PropsWithChildren<{
     /** 1 = fitted. */
     zoom: number
     onZoomBy: (factor: number) => void
     onReset: () => void
-}): JSX.Element {
+    /** Which corner it sits in. */
+    className?: string
+}>): JSX.Element {
     return (
         <div
             data-zoomhud="true"
             role="toolbar"
             aria-label="Zoom"
-            className="absolute top-3 right-3 z-20 flex items-center gap-1 rounded-lg border border-border bg-card px-1 py-1 shadow-sm"
+            className={cn(
+                'absolute z-20 flex items-center gap-1 rounded-lg border border-border bg-card px-1 py-1 shadow-sm',
+                className,
+            )}
             onPointerDown={(e) => e.stopPropagation()}
             onMouseDown={(e) => e.stopPropagation()}
             onDoubleClick={(e) => e.stopPropagation()}
         >
+            {children}
             <ZoomButton label="Zoom out" onClick={() => onZoomBy(1 / 1.15)}>
                 <Minus className="size-4" />
             </ZoomButton>
